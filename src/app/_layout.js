@@ -130,7 +130,10 @@ export default function RootLayout() {
 
   return (
     <ControleTeclado>
-      <AppProvider key={sessao?.user?.id || "visitante"}>
+      <AppProvider
+        key={sessao?.user?.id || "visitante"}
+        usuarioId={sessao?.user?.id}
+      >
       <Navegacao sessao={sessao} />
     </AppProvider>
     </ControleTeclado>

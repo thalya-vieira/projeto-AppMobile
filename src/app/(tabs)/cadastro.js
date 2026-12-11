@@ -1,3 +1,4 @@
+import { supabase } from "../../services/supabase";
 import TelaComTeclado from "../../components/TelaComTeclado";
 import { useState, useEffect } from "react";
 
@@ -16,6 +17,7 @@ import {
   Bell,
   Palette,
   ChevronRight,
+  LogOut,
 } from "lucide-react-native";
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -35,6 +37,7 @@ export default function CadastroScreen() {
   const {
     tema,
     temaAtual,
+    salvarPerfil,
     trocarTema,
     nomeUsuario,
     setNomeUsuario,
@@ -94,8 +97,35 @@ export default function CadastroScreen() {
     );
   };
 
+  const [saindo, setSaindo] = useState(false);
+
+  // ENCERRAR SESSAO
+  const sairConta = async () => {
+
+    setSaindo(true);
+
+    try {
+
+      const { error } = await supabase.auth.signOut({
+        scope: "local",
+      });
+
+      if (error) throw error;
+
+    } catch (error) {
+
+      setErro(true);
+      setMensagem("Nao foi possivel sair da conta.");
+
+    } finally {
+      setSaindo(false);
+    }
+  };
+
   // SALVAR CONFIGURAÇÕES
-  const salvar = () => {
+  const [salvando, setSalvando] = useState(false);
+
+  const salvar = async () => {
 
     const novaMeta = Number(meta);
 
@@ -117,13 +147,30 @@ export default function CadastroScreen() {
       return;
     }
 
-    setNomeUsuario(nome.trim());
-    setDataNascimento(nascimento);
-    setMetaDiaria(novaMeta);
-    setNotificacoes(lembretes);
+    setSalvando(true);
+    setMensagem("");
 
-    setErro(false);
-    setMensagem("Alterações salvas com sucesso!");
+    try {
+
+      await salvarPerfil({
+        nome,
+        nascimento,
+        meta: novaMeta,
+        lembretes,
+      });
+
+      setErro(false);
+      setMensagem("Alterações salvas com sucesso!");
+
+    } catch (error) {
+
+      setErro(true);
+      setMensagem("Não foi possível salvar os dados.");
+      console.error("Erro ao salvar perfil:", error.message);
+
+    } finally {
+      setSalvando(false);
+    }
   };
 
   return (
@@ -303,7 +350,8 @@ export default function CadastroScreen() {
 
       {/* SALVAR */}
       <Botao
-        titulo="Salvar alterações"
+        titulo={salvando ? "Salvando..." : "Salvar alterações"}
+        disabled={salvando}
         onPress={salvar}
       />
 
@@ -322,6 +370,38 @@ export default function CadastroScreen() {
           {mensagem}
         </Text>
       )}
+
+
+      {/* SAIR DA CONTA */}
+      <Pressable
+        onPress={sairConta}
+        disabled={saindo}
+        accessibilityRole="button"
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 10,
+          borderWidth: 1,
+          borderColor: "#EF4444",
+          borderRadius: 16,
+          minHeight: 54,
+          marginTop: 28,
+          opacity: saindo ? 0.5 : 1,
+        }}
+      >
+
+        <LogOut size={20} color="#EF4444" />
+
+        <Text style={{
+          color: "#EF4444",
+          fontFamily: typography.fonts.semibold,
+          fontSize: 15,
+        }}>
+          {saindo ? "Saindo..." : "Sair da conta"}
+        </Text>
+
+      </Pressable>
 
     </TelaComTeclado>
   );

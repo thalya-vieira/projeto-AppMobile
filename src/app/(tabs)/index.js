@@ -40,6 +40,10 @@ export default function InicioScreen() {
     metaDiaria,
     progresso,
     registrarAgua,
+    registrandoAgua,
+    carregandoConsumo,
+    erroConsumo,
+    recarregarConsumo,
   } = useAppContext();
 
   const [valorPersonalizado, setValorPersonalizado] =
@@ -51,7 +55,7 @@ export default function InicioScreen() {
   const [erro, setErro] = useState("");
 
   // REGISTRAR QUANTIDADE PERSONALIZADA
-  const registrarPersonalizado = () => {
+  const registrarPersonalizado = async () => {
 
     const valor = Number(valorPersonalizado);
 
@@ -60,11 +64,31 @@ export default function InicioScreen() {
       return;
     }
 
-    registrarAgua(valor);
-    setValorPersonalizado("");
-    setMostrarCampo(false);
-    setErro("");
+    const sucesso = await registrarRapido(valor);
+
+    if (sucesso) {
+      setValorPersonalizado("");
+      setMostrarCampo(false);
+    }
   };
+
+  const registrarRapido = async (ml) => {
+
+    setErro("");
+
+    try {
+      return await registrarAgua(ml);
+    } catch (error) {
+      console.error("Erro ao registrar:", error.message);
+      setErro("Erro ao salvar: " + error.message);
+      return false;
+    }
+  };
+
+  const bloqueado =
+    registrandoAgua ||
+    carregandoConsumo ||
+    !!erroConsumo;
 
   const corBotao = temaAtual === "dark"
     ? "#05080B"
@@ -151,6 +175,10 @@ export default function InicioScreen() {
       {/* BOTÃO PRINCIPAL */}
       <Pressable
         onPress={() => {
+          if (!mostrarCampo) {
+            setValorPersonalizado("");
+          }
+
           setMostrarCampo(!mostrarCampo);
           setErro("");
         }}
@@ -185,7 +213,8 @@ export default function InicioScreen() {
 
           <Pressable
             key={ml}
-            onPress={() => registrarAgua(ml)}
+            onPress={() => registrarRapido(ml)}
+            disabled={bloqueado}
             accessibilityRole="button"
             accessibilityLabel={`Registrar ${ml} mililitros`}
             style={({ pressed }) => [
@@ -216,9 +245,51 @@ export default function InicioScreen() {
 
       </View>
 
+      {(erro || erroConsumo) !== "" && (
+        <Text style={{
+          color: "#EF4444",
+          textAlign: "center",
+          marginBottom: 12,
+        }}>
+          {erro || erroConsumo}
+        </Text>
+      )}
+
+      {carregandoConsumo && (
+        <Text style={{
+          color: tema.subtitle,
+          textAlign: "center",
+        }}>
+          Carregando consumo...
+        </Text>
+      )}
+
+      {!!erroConsumo && (
+        <Botao
+          titulo="Tentar novamente"
+          onPress={recarregarConsumo}
+        />
+      )}
+
       {/* REGISTRO PERSONALIZADO */}
       {mostrarCampo && (
         <Cartao>
+
+          <Text style={{
+            color: tema.subtitle,
+            marginBottom: 8,
+          }}>
+            Já consumido hoje
+          </Text>
+
+          <Text style={{
+            color: tema.accent,
+            fontFamily: typography.fonts.bold,
+            fontSize: 24,
+            marginBottom: 16,
+          }}>
+            {quantidade} ml
+          </Text>
 
           <CampoTexto
             titulo="Quantidade de água"
@@ -240,7 +311,10 @@ export default function InicioScreen() {
           )}
 
           <Botao
-            titulo="Confirmar registro"
+            titulo={registrandoAgua
+              ? "Registrando..."
+              : "Confirmar registro"}
+            disabled={bloqueado}
             onPress={registrarPersonalizado}
           />
 
