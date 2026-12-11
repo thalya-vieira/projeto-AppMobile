@@ -1,4 +1,8 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
+import { useFocusEffect } from "expo-router";
+
+import { carregarHistorico } from
+  "../../services/historicoService";
 
 import {
   View,
@@ -33,6 +37,7 @@ export default function HistoricoScreen() {
   const {
     tema,
     temaAtual,
+    usuarioId,
     quantidade,
     metaDiaria,
     progresso,
@@ -40,7 +45,102 @@ export default function HistoricoScreen() {
 
   const [periodo, setPeriodo] = useState("Semanal");
 
+  const [historico, setHistorico] = useState([]);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState("");
+  const [tentativa, setTentativa] = useState(0);
+
   const hoje = new Date();
+
+  const dataISO = (data) => {
+    const ano = data.getFullYear();
+    const mes = String(data.getMonth() + 1).padStart(2, "0");
+    const dia = String(data.getDate()).padStart(2, "0");
+
+    return `${ano}-${mes}-${dia}`;
+  };
+
+  const fim = dataISO(hoje);
+  const primeiraData = new Date(hoje);
+
+  if (periodo === "Semanal") {
+    primeiraData.setDate(hoje.getDate() - 6);
+  }
+
+  if (periodo === "Mensal") {
+    primeiraData.setDate(1);
+  }
+
+  const inicio = dataISO(primeiraData);
+
+  // ATUALIZAR AO ABRIR A TELA
+  useFocusEffect(
+    useCallback(() => {
+
+      if (!usuarioId) return;
+
+      let ativo = true;
+
+      async function carregar() {
+
+        setCarregando(true);
+        setErro("");
+        setHistorico([]);
+
+        try {
+
+          const registros = await carregarHistorico(
+            usuarioId,
+            inicio,
+            fim
+          );
+
+          if (ativo) setHistorico(registros);
+
+          console.log("Historico carregado:", registros.length);
+
+        } catch (error) {
+
+          if (ativo) {
+            setErro("Não foi possível carregar o histórico.");
+          }
+
+          console.error(error.message);
+
+        } finally {
+
+          if (ativo) setCarregando(false);
+
+        }
+      }
+
+      carregar();
+
+      return () => {
+        ativo = false;
+      };
+
+    }, [usuarioId, inicio, fim, quantidade, tentativa])
+  );
+
+  const registrosValidos = historico.filter(
+    dia => dia.ml > 0
+  );
+
+  const diasRegistrados = registrosValidos.length;
+
+  const metasAtingidas = registrosValidos.filter(
+    dia => dia.ml >= dia.meta
+  ).length;
+
+  const total = registrosValidos.reduce(
+    (soma, dia) => soma + dia.ml,
+    0
+  );
+
+  const media = diasRegistrados > 0
+    ? Math.round(total / diasRegistrados)
+    : 0;
 
   const metaAtingida =
     metaDiaria > 0 && quantidade >= metaDiaria;
@@ -48,18 +148,26 @@ export default function HistoricoScreen() {
   const formatar = (valor) =>
     valor.toLocaleString("pt-BR");
 
-  // ORGANIZAR OS DADOS DO GRÁFICO
+  // DADOS DO GRAFICO
   const gerarDados = () => {
 
     if (periodo === "Diário") {
+
+      const dia = historico.find(
+        item => item.data === fim
+      );
+
       return [
-        { label: "Hoje", ml: quantidade },
+        {
+          label: "Hoje",
+          ml: dia?.ml ?? null,
+        },
       ];
     }
 
     if (periodo === "Semanal") {
 
-      const dias = [
+      const nomes = [
         "Dom", "Seg", "Ter", "Qua",
         "Qui", "Sex", "Sáb",
       ];
@@ -69,11 +177,14 @@ export default function HistoricoScreen() {
         const data = new Date(hoje);
         data.setDate(hoje.getDate() - (6 - i));
 
-        return {
-          label: dias[data.getDay()],
-          ml: i === 6 ? quantidade : null,
-        };
+        const registro = historico.find(
+          item => item.data === dataISO(data)
+        );
 
+        return {
+          label: nomes[data.getDay()],
+          ml: registro?.ml ?? null,
+        };
       });
     }
 
@@ -85,14 +196,25 @@ export default function HistoricoScreen() {
 
     const semanas = Math.ceil(ultimoDia / 7);
 
-    const semanaAtual = Math.floor(
-      (hoje.getDate() - 1) / 7
-    );
+    return Array.from({ length: semanas }, (_, i) => {
 
-    return Array.from({ length: semanas }, (_, i) => ({
-      label: `S${i + 1}`,
-      ml: i === semanaAtual ? quantidade : null,
-    }));
+      const registros = historico.filter(item => {
+
+        const dia = Number(item.data.split("-")[2]);
+
+        return Math.floor((dia - 1) / 7) === i;
+      });
+
+      return {
+        label: `S${i + 1}`,
+        ml: registros.length
+          ? registros.reduce(
+              (soma, dia) => soma + dia.ml,
+              0
+            )
+          : null,
+      };
+    });
   };
 
   const dados = gerarDados();
@@ -101,12 +223,12 @@ export default function HistoricoScreen() {
   const indicadores = [
     {
       icone: CalendarDays,
-      valor: quantidade > 0 ? "1" : "0",
-      titulo: "Dia registrado",
+      valor: carregando || erro ? "—" : String(diasRegistrados),
+      titulo: "Dias registrados",
     },
     {
       icone: Trophy,
-      valor: metaAtingida ? "1" : "0",
+      valor: carregando || erro ? "—" : String(metasAtingidas),
       titulo: "Metas atingidas",
     },
     {
@@ -237,8 +359,8 @@ export default function HistoricoScreen() {
               styles.media,
               { color: tema.accent },
             ]}>
-              {quantidade > 0
-                ? `${formatar(quantidade)} ml`
+              {!carregando && !erro && diasRegistrados > 0
+                ? `${formatar(media)} ml`
                 : "—"}
             </Text>
 
@@ -255,11 +377,29 @@ export default function HistoricoScreen() {
           styles.detalhe,
           { color: tema.subtitle },
         ]}>
-          Dados da sessão atual. O histórico permanente
-          será integrado ao banco de dados.
+          {carregando
+            ? "Carregando histórico..."
+            : erro
+              ? erro
+              : diasRegistrados === 0
+                ? "Nenhum consumo registrado neste período."
+                : periodo === "Mensal"
+                  ? "Total por semana. Média por dia registrado."
+                  : "Dados salvos no Supabase."}
         </Text>
 
       </Cartao>
+
+      {!!erro && (
+        <Pressable
+          onPress={() => setTentativa(n => n + 1)}
+          style={{ padding: 16, alignItems: "center" }}
+        >
+          <Text style={{ color: tema.accent }}>
+            Tentar novamente
+          </Text>
+        </Pressable>
+      )}
 
       {/* EVOLUÇÃO DA PLANTINHA */}
       <Cartao>
