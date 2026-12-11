@@ -1,110 +1,404 @@
 import { useState } from "react";
-import { Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
+
+import {
+  View,
+  Text,
+  ScrollView,
+  Switch,
+  Pressable,
+  StyleSheet,
+} from "react-native";
+
+import {
+  UserRound,
+  CalendarDays,
+  Target,
+  Bell,
+  Palette,
+  ChevronRight,
+} from "lucide-react-native";
+
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useAppContext } from "../../contexts/AppContext";
+import { typography } from "../../styles/typography";
 
+import CampoTexto from "../../components/CampoTexto";
+import Botao from "../../components/Botao";
+import Cartao from "../../components/Cartao";
+
+// TELA DE PERFIL
 export default function CadastroScreen() {
-  const { tema, nomeUsuario, setNomeUsuario, trocarTema, temaAtual } = useAppContext();
-  const [metaDiaria, setMetaDiaria] = useState("8");
-  const [permissao, setPermissao] = useState(true);
+
+  const insets = useSafeAreaInsets();
+
+  const {
+    tema,
+    temaAtual,
+    trocarTema,
+    nomeUsuario,
+    setNomeUsuario,
+    dataNascimento,
+    setDataNascimento,
+    metaDiaria,
+    setMetaDiaria,
+    notificacoes,
+    setNotificacoes,
+  } = useAppContext();
+
+  // CAMPOS DO FORMULÁRIO
+  const [nome, setNome] = useState(nomeUsuario);
+  const [nascimento, setNascimento] =
+    useState(dataNascimento);
+
+  const [meta, setMeta] =
+    useState(String(metaDiaria));
+
+  const [lembretes, setLembretes] =
+    useState(notificacoes);
+
+  const [mensagem, setMensagem] = useState("");
+  const [erro, setErro] = useState(false);
+
+  // FORMATAR DATA DE NASCIMENTO
+  const formatarData = (texto) => {
+
+    let valor = texto.replace(/\D/g, "").slice(0, 8);
+
+    valor = valor.replace(/^(\d{2})(\d)/, "$1/$2");
+    valor = valor.replace(/(\d{2})(\d{4})$/, "$1/$2");
+
+    setNascimento(valor);
+  };
+
+  // VALIDAR DATA
+  const dataValida = (valor) => {
+
+    if (!/^\d{2}\/\d{2}\/\d{4}$/.test(valor)) {
+      return false;
+    }
+
+    const [dia, mes, ano] = valor.split("/").map(Number);
+    const data = new Date(ano, mes - 1, dia);
+
+    return (
+      data.getDate() === dia &&
+      data.getMonth() === mes - 1 &&
+      data.getFullYear() === ano &&
+      data <= new Date()
+    );
+  };
+
+  // SALVAR CONFIGURAÇÕES
+  const salvar = () => {
+
+    const novaMeta = Number(meta);
+
+    if (!nome.trim()) {
+      setErro(true);
+      setMensagem("Informe seu nome.");
+      return;
+    }
+
+    if (!Number.isSafeInteger(novaMeta) || novaMeta <= 0) {
+      setErro(true);
+      setMensagem("Informe uma meta diária válida.");
+      return;
+    }
+
+    if (nascimento && !dataValida(nascimento)) {
+      setErro(true);
+      setMensagem("Informe uma data de nascimento válida.");
+      return;
+    }
+
+    setNomeUsuario(nome.trim());
+    setDataNascimento(nascimento);
+    setMetaDiaria(novaMeta);
+    setNotificacoes(lembretes);
+
+    setErro(false);
+    setMensagem("Alterações salvas com sucesso!");
+  };
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: tema.background }}
-      contentContainerStyle={{ padding: 20, paddingTop: 64, paddingBottom: 40 }}
+      style={{
+        flex: 1,
+        backgroundColor: tema.background,
+      }}
+      contentContainerStyle={[
+        styles.container,
+        { paddingTop: insets.top + 20 },
+      ]}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
     >
-      <Text style={{ color: tema.text, fontSize: 28, fontWeight: "800" }}>Seu cadastro</Text>
-      <Text style={{ color: tema.subtitle, marginTop: 6, marginBottom: 20 }}>
-        Personalize sua rotina de hidratação
+
+      {/* CABEÇALHO */}
+      <Text style={[
+        styles.titulo,
+        { color: tema.text },
+      ]}>
+        Perfil e configurações
       </Text>
 
-      <View style={{ backgroundColor: tema.surface, borderRadius: 22, padding: 18 }}>
-        <Text style={{ color: tema.text, fontWeight: "700", marginBottom: 8 }}>Nome</Text>
-        <TextInput
-          value={nomeUsuario}
-          onChangeText={setNomeUsuario}
-          placeholder="Como podemos chamar você?"
-          placeholderTextColor={tema.subtitle}
-          style={{
-            borderWidth: 1,
-            borderColor: tema.border,
-            backgroundColor: tema.inputBackground,
-            color: tema.text,
-            borderRadius: 14,
-            paddingHorizontal: 14,
-            height: 52,
-          }}
-        />
+      <Text style={[
+        styles.subtitulo,
+        { color: tema.subtitle },
+      ]}>
+        Personalize sua rotina de hidratação.
+      </Text>
 
-        <Text style={{ color: tema.text, fontWeight: "700", marginTop: 20, marginBottom: 8 }}>
-          Meta diária de copos
-        </Text>
-        <TextInput
-          value={metaDiaria}
-          onChangeText={setMetaDiaria}
-          keyboardType="number-pad"
-          placeholder="8"
-          placeholderTextColor={tema.subtitle}
-          style={{
-            borderWidth: 1,
-            borderColor: tema.border,
-            backgroundColor: tema.inputBackground,
-            color: tema.text,
-            borderRadius: 14,
-            paddingHorizontal: 14,
-            height: 52,
-          }}
-        />
+      {/* AVATAR */}
+      <View style={styles.perfil}>
 
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-            marginTop: 22,
-          }}
-        >
-          <View style={{ flex: 1, paddingRight: 12 }}>
-            <Text style={{ color: tema.text, fontWeight: "700" }}>Permitir notificações</Text>
-            <Text style={{ color: tema.subtitle, fontSize: 13, marginTop: 3 }}>
-              Receber lembretes para beber água
-            </Text>
-          </View>
-          <Switch
-            value={permissao}
-            onValueChange={setPermissao}
-            thumbColor={permissao ? "#FFFFFF" : "#CBD5E1"}
-            trackColor={{ false: "#CBD5E1", true: "#51A9D6" }}
+        <View style={[
+          styles.avatar,
+          {
+            backgroundColor: tema.surface,
+            borderColor: tema.border,
+          },
+        ]}>
+          <UserRound
+            size={44}
+            color={tema.accent}
           />
         </View>
 
-        <Pressable
-          onPress={trocarTema}
-          style={{
-            marginTop: 22,
-            minHeight: 52,
-            borderRadius: 14,
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: temaAtual === "light" ? "#E7F3F8" : "#334155",
-          }}
-        >
-          <Text style={{ color: tema.text, fontWeight: "800" }}>Alternar tema</Text>
-        </Pressable>
+        <Text style={[
+          styles.nome,
+          { color: tema.text },
+        ]}>
+          {nomeUsuario || "Visitante"}
+        </Text>
 
-        <Pressable
-          style={{
-            marginTop: 12,
-            minHeight: 54,
-            borderRadius: 14,
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: "#51A9D6",
-          }}
-        >
-          <Text style={{ color: "#FFFFFF", fontWeight: "800" }}>Salvar configurações</Text>
-        </Pressable>
       </View>
+
+      {/* DADOS DO USUÁRIO */}
+      <Text style={[
+        styles.secao,
+        { color: tema.text },
+      ]}>
+        Dados do usuário
+      </Text>
+
+      <CampoTexto
+        titulo="Nome"
+        valor={nome}
+        onChangeText={setNome}
+        placeholder="Digite seu nome"
+        icone={UserRound}
+      />
+
+      <CampoTexto
+        titulo="Data de nascimento (opcional)"
+        valor={nascimento}
+        onChangeText={formatarData}
+        placeholder="DD/MM/AAAA"
+        keyboardType="number-pad"
+        icone={CalendarDays}
+      />
+
+      <CampoTexto
+        titulo="Meta diária de água"
+        valor={meta}
+        onChangeText={(texto) =>
+          setMeta(texto.replace(/\D/g, ""))
+        }
+        placeholder="2000"
+        keyboardType="number-pad"
+        icone={Target}
+        unidade="ml"
+      />
+
+      {/* PREFERÊNCIAS */}
+      <Text style={[
+        styles.secao,
+        { color: tema.text },
+      ]}>
+        Preferências
+      </Text>
+
+      {/* NOTIFICAÇÕES */}
+      <Cartao style={styles.preferencia}>
+
+        <Bell color={tema.text} size={24} />
+
+        <View style={styles.descricao}>
+
+          <Text style={[
+            styles.label,
+            { color: tema.text },
+          ]}>
+            Lembretes de hidratação
+          </Text>
+
+          <Text style={[
+            styles.detalhe,
+            { color: tema.subtitle },
+          ]}>
+            Preferência de notificações
+          </Text>
+
+        </View>
+
+        <Switch
+          value={lembretes}
+          onValueChange={setLembretes}
+          accessibilityLabel="Lembretes de hidratação"
+          thumbColor="#FFFFFF"
+          trackColor={{
+            false: tema.progressTrack,
+            true: tema.accent,
+          }}
+        />
+
+      </Cartao>
+
+      {/* TEMA */}
+      <Pressable
+        onPress={trocarTema}
+        accessibilityRole="button"
+        accessibilityLabel="Alternar tema"
+      >
+
+        <Cartao style={styles.preferencia}>
+
+          <Palette color={tema.text} size={24} />
+
+          <View style={styles.descricao}>
+
+            <Text style={[
+              styles.label,
+              { color: tema.text },
+            ]}>
+              Tema
+            </Text>
+
+            <Text style={[
+              styles.detalhe,
+              { color: tema.subtitle },
+            ]}>
+              {temaAtual === "dark"
+                ? "Escuro (padrão)"
+                : "Claro"}
+            </Text>
+
+          </View>
+
+          <ChevronRight
+            size={20}
+            color={tema.subtitle}
+          />
+
+        </Cartao>
+
+      </Pressable>
+
+      {/* SALVAR */}
+      <Botao
+        titulo="Salvar alterações"
+        onPress={salvar}
+      />
+
+      {mensagem !== "" && (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={[
+            styles.mensagem,
+            {
+              color: erro
+                ? "#EF4444"
+                : "#22C55E",
+            },
+          ]}
+        >
+          {mensagem}
+        </Text>
+      )}
+
     </ScrollView>
   );
 }
+
+// ESTILOS DA TELA
+const styles = StyleSheet.create({
+
+  container: {
+    paddingHorizontal: 18,
+    paddingBottom: 30,
+    width: "100%",
+    maxWidth: 480,
+    alignSelf: "center",
+  },
+
+  titulo: {
+    fontFamily: typography.fonts.bold,
+    fontSize: 24,
+  },
+
+  subtitulo: {
+    fontFamily: typography.fonts.regular,
+    fontSize: 13,
+    marginTop: 6,
+  },
+
+  perfil: {
+    alignItems: "center",
+    marginVertical: 22,
+    gap: 10,
+  },
+
+  avatar: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  nome: {
+    fontFamily: typography.fonts.semibold,
+    fontSize: 17,
+  },
+
+  secao: {
+    fontFamily: typography.fonts.bold,
+    fontSize: 17,
+    marginBottom: 14,
+  },
+
+  preferencia: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 14,
+    borderRadius: 16,
+    marginBottom: 12,
+  },
+
+  descricao: {
+    flex: 1,
+    gap: 4,
+  },
+
+  label: {
+    fontFamily: typography.fonts.semibold,
+    fontSize: 14,
+  },
+
+  detalhe: {
+    fontFamily: typography.fonts.regular,
+    fontSize: 12,
+  },
+
+  mensagem: {
+    fontFamily: typography.fonts.medium,
+    textAlign: "center",
+    fontSize: 13,
+    marginTop: 14,
+  },
+
+});

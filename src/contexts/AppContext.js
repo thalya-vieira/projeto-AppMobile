@@ -12,6 +12,8 @@ export function AppProvider({ children }) {
 
   // USUÁRIO
   const [nomeUsuario, setNomeUsuario] = useState("");
+  const [dataNascimento, setDataNascimento] = useState("");
+  const [notificacoes, setNotificacoes] = useState(true);
 
   // HIDRATAÇÃO
   const [quantidade, setQuantidade] = useState(0);
@@ -67,6 +69,10 @@ export function AppProvider({ children }) {
 
         nomeUsuario,
         setNomeUsuario,
+        dataNascimento,
+        setDataNascimento,
+        notificacoes,
+        setNotificacoes,
 
         quantidade,
         metaDiaria,
