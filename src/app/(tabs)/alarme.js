@@ -1,5 +1,16 @@
 import { KeyboardAvoidingView } from "react-native";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
+
+import {
+  carregarAlarmes,
+  criarAlarme,
+  atualizarAlarme,
+  removerAlarme,
+} from "../../services/alarmeService";
+
+import {
+  atualizarPerfil,
+} from "../../services/usuarioService";
 
 import {
   View,
@@ -36,18 +47,114 @@ export default function AlarmeScreen() {
 
   const {
     tema,
+    usuarioId,
     notificacoes,
     setNotificacoes,
   } = useAppContext();
 
-  // HORÁRIOS INICIAIS SUGERIDOS
-  const [alarmes, setAlarmes] = useState([
-    { id: 1, horario: "08:00", ativo: true },
-    { id: 2, horario: "11:00", ativo: true },
-    { id: 3, horario: "14:00", ativo: true },
-    { id: 4, horario: "17:00", ativo: false },
-    { id: 5, horario: "20:00", ativo: true },
-  ]);
+  // ALARMES DO BANCO
+  const [alarmes, setAlarmes] = useState([]);
+  const [carregando, setCarregando] = useState(true);
+  const [salvando, setSalvando] = useState(false);
+  const [erroLista, setErroLista] = useState("");
+  const [tentativa, setTentativa] = useState(0);
+
+  const bloqueio = useRef(false);
+
+  useEffect(() => {
+
+    if (!usuarioId) return;
+
+    let ativo = true;
+
+    async function carregar() {
+
+      setCarregando(true);
+      setErroLista("");
+
+      try {
+
+        const dados = await carregarAlarmes(usuarioId);
+
+        if (ativo) setAlarmes(dados);
+
+        console.log("Alarmes recuperados:", dados.length);
+
+      } catch (error) {
+
+        if (ativo) {
+          setErroLista("Erro ao carregar alarmes.");
+        }
+
+        console.error(error.message);
+
+      } finally {
+
+        if (ativo) setCarregando(false);
+
+      }
+    }
+
+    carregar();
+
+    return () => {
+      ativo = false;
+    };
+
+  }, [usuarioId, tentativa]);
+
+  const executar = async (acao, erroModal = false) => {
+
+    if (bloqueio.current || carregando) return false;
+
+    bloqueio.current = true;
+    setSalvando(true);
+    setErro("");
+    setErroLista("");
+
+    try {
+
+      await acao();
+      return true;
+
+    } catch (error) {
+
+      const mensagem = error.code === "23505"
+        ? "Este horário já está cadastrado."
+        : "Não foi possível salvar: " + error.message;
+
+      if (erroModal) {
+        setErro(mensagem);
+      } else {
+        setErroLista(mensagem);
+      }
+
+      console.error(error.message);
+
+      return false;
+
+    } finally {
+
+      bloqueio.current = false;
+      setSalvando(false);
+
+    }
+  };
+
+  // CONFIGURACAO GERAL DE LEMBRETES
+  const alternarLembretes = (valor) => {
+
+    executar(async () => {
+
+      const perfil = await atualizarPerfil(
+        usuarioId,
+        { notificacoes: valor }
+      );
+
+      setNotificacoes(perfil.notificacoes);
+
+    });
+  };
 
   const [modalVisivel, setModalVisivel] =
     useState(false);
@@ -87,7 +194,7 @@ export default function AlarmeScreen() {
   };
 
   // SALVAR ALARME
-  const salvarAlarme = () => {
+  const salvarAlarme = async () => {
 
     const valido =
       /^([01]\d|2[0-3]):[0-5]\d$/.test(horario);
@@ -108,51 +215,83 @@ export default function AlarmeScreen() {
       return;
     }
 
-    if (editando !== null) {
+    const sucesso = await executar(async () => {
 
-      setAlarmes((anterior) =>
-        anterior.map((item) =>
-          item.id === editando
-            ? { ...item, horario }
-            : item
-        )
-      );
+      if (editando !== null) {
 
-    } else {
+        const atualizado = await atualizarAlarme(
+          usuarioId,
+          editando,
+          { horario }
+        );
 
-      setAlarmes((anterior) => [
-        ...anterior,
-        {
-          id: Date.now(),
-          horario,
-          ativo: true,
-        },
-      ]);
+        setAlarmes(anterior =>
+          anterior.map(item =>
+            item.id === editando
+              ? atualizado
+              : item
+          )
+        );
 
+      } else {
+
+        const novo = await criarAlarme(
+          usuarioId,
+          horario
+        );
+
+        setAlarmes(anterior => [...anterior, novo]);
+
+      }
+
+      console.log("Alarme salvo:", horario);
+
+    }, true);
+
+    if (sucesso) {
+      setModalVisivel(false);
+      setErro("");
     }
-
-    setModalVisivel(false);
-    setErro("");
   };
 
   // ATIVAR OU DESATIVAR
   const alternarAlarme = (id) => {
 
-    setAlarmes((anterior) =>
-      anterior.map((item) =>
-        item.id === id
-          ? { ...item, ativo: !item.ativo }
-          : item
-      )
-    );
+    const alarme = alarmes.find(item => item.id === id);
+
+    if (!alarme) return;
+
+    executar(async () => {
+
+      const atualizado = await atualizarAlarme(
+        usuarioId,
+        id,
+        { ativo: !alarme.ativo }
+      );
+
+      setAlarmes(anterior =>
+        anterior.map(item =>
+          item.id === id ? atualizado : item
+        )
+      );
+
+    });
   };
 
   // EXCLUIR ALARME
   const excluirAlarme = (id) => {
 
-    setAlarmes((anterior) =>
-      anterior.filter((item) => item.id !== id)
-    );
+    executar(async () => {
+
+      await removerAlarme(usuarioId, id);
+
+      setAlarmes(anterior =>
+        anterior.filter(item => item.id !== id)
+      );
+
+      console.log("Alarme excluido.");
+
+    });
   };
 
   // ORDENAR POR HORÁRIO
@@ -213,7 +352,8 @@ export default function AlarmeScreen() {
 
         <Switch
           value={notificacoes}
-          onValueChange={setNotificacoes}
+          onValueChange={alternarLembretes}
+          disabled={salvando || carregando}
           accessibilityLabel="Ativar lembretes"
           thumbColor="#FFFFFF"
           trackColor={{
@@ -230,6 +370,30 @@ export default function AlarmeScreen() {
       ]}>
         Meus alarmes
       </Text>
+
+      {carregando && (
+        <Text style={{
+          color: tema.subtitle,
+          textAlign: "center",
+          marginBottom: 12,
+        }}>
+          Carregando alarmes...
+        </Text>
+      )}
+
+      {!!erroLista && (
+        <Cartao>
+          <Text style={{ color: "#EF4444" }}>
+            {erroLista}
+          </Text>
+
+          <Botao
+            titulo="Tentar novamente"
+            disabled={salvando || carregando}
+            onPress={() => setTentativa(n => n + 1)}
+          />
+        </Cartao>
+      )}
 
       {/* LISTA DE ALARMES */}
       
@@ -278,7 +442,7 @@ export default function AlarmeScreen() {
 
               <Switch
                 value={ativo}
-                disabled={!notificacoes}
+                disabled={!notificacoes || salvando || carregando}
                 onValueChange={() =>
                   alternarAlarme(alarme.id)
                 }
@@ -294,6 +458,7 @@ export default function AlarmeScreen() {
 
               <Pressable
                 onPress={() => editarAlarme(alarme)}
+                disabled={salvando || carregando}
                 accessibilityRole="button"
                 accessibilityLabel="Editar alarme"
                 style={{
@@ -311,6 +476,7 @@ export default function AlarmeScreen() {
 
               <Pressable
                 onPress={() => excluirAlarme(alarme.id)}
+                disabled={salvando || carregando}
                 accessibilityRole="button"
                 accessibilityLabel="Excluir alarme"
                 style={{
@@ -333,7 +499,7 @@ export default function AlarmeScreen() {
       })}
 
       {/* LISTA VAZIA */}
-      {alarmes.length === 0 && (
+      {!carregando && !erroLista && alarmes.length === 0 && (
         <Cartao>
           <Text style={{
             color: tema.subtitle,
@@ -347,6 +513,7 @@ export default function AlarmeScreen() {
       {/* ADICIONAR ALARME */}
       <Pressable
         onPress={adicionarAlarme}
+        disabled={salvando || carregando}
         accessibilityRole="button"
         style={[
           styles.adicionar,
@@ -366,7 +533,7 @@ export default function AlarmeScreen() {
         styles.aviso,
         { color: tema.subtitle },
       ]}>
-        Os horários são salvos temporariamente.
+        Os horários são salvos na sua conta.
         As notificações serão integradas depois.
       </Text>
 
@@ -428,7 +595,8 @@ export default function AlarmeScreen() {
             )}
 
             <Botao
-              titulo="Salvar horário"
+              titulo={salvando ? "Salvando..." : "Salvar horário"}
+              disabled={salvando || carregando}
               onPress={salvarAlarme}
             />
 

@@ -17,6 +17,7 @@ import {
   View,
   Text,
   ActivityIndicator,
+  AppState,
   Pressable,
 } from "react-native";
 
@@ -41,7 +42,16 @@ export function AppProvider({ children, usuarioId }) {
   const [notificacoes, setNotificacoes] = useState(true);
 
   // HIDRATACAO
-  const [quantidade, setQuantidade] = useState(0);
+  const [diaAtual, setDiaAtual] = useState(dataLocal);
+
+  const [consumoDia, setConsumoDia] = useState({
+    data: null,
+    total: 0,
+  });
+
+  const quantidade = consumoDia.data === diaAtual
+    ? consumoDia.total
+    : 0;
   const [metaDiaria, setMetaDiaria] = useState(2000);
 
   // CARREGAMENTO
@@ -153,14 +163,47 @@ export function AppProvider({ children, usuarioId }) {
   const [registrandoAgua, setRegistrandoAgua] =
     useState(false);
 
-  const [carregandoConsumo, setCarregandoConsumo] =
+  const [carregandoBanco, setCarregandoConsumo] =
     useState(!!usuarioId);
 
   const [erroConsumo, setErroConsumo] = useState("");
-  const [dataConsumo, setDataConsumo] = useState(dataLocal);
+  const carregandoConsumo =
+    carregandoBanco ||
+    (!!usuarioId && !erroConsumo &&
+      consumoDia.data !== diaAtual);
   const [tentativaConsumo, setTentativaConsumo] = useState(0);
 
   const bloqueioRegistro = useRef(false);
+
+  // MONITORAR VIRADA DO DIA
+  useEffect(() => {
+
+    const verificarData = () => {
+      setDiaAtual(dataLocal());
+    };
+
+    verificarData();
+
+    const intervalo = setInterval(
+      verificarData,
+      1000
+    );
+
+    const listener = AppState.addEventListener(
+      "change",
+      estado => {
+        if (estado === "active") {
+          verificarData();
+        }
+      }
+    );
+
+    return () => {
+      clearInterval(intervalo);
+      listener.remove();
+    };
+
+  }, []);
 
   // RECUPERAR CONSUMO DO BANCO
   useEffect(() => {
@@ -178,7 +221,7 @@ export function AppProvider({ children, usuarioId }) {
 
       try {
 
-        const hoje = dataLocal();
+        const hoje = diaAtual;
 
         const total = await carregarConsumoDia(
           usuarioId,
@@ -186,8 +229,10 @@ export function AppProvider({ children, usuarioId }) {
         );
 
         if (ativo) {
-          setQuantidade(total);
-          setDataConsumo(hoje);
+          setConsumoDia({
+            data: hoje,
+            total,
+          });
         }
 
         console.log("Consumo recuperado:", total, "ml");
@@ -215,6 +260,7 @@ export function AppProvider({ children, usuarioId }) {
     usuarioId,
     carregandoPerfil,
     erroPerfil,
+    diaAtual,
     tentativaConsumo
   ]);
 
@@ -244,16 +290,20 @@ export function AppProvider({ children, usuarioId }) {
       return false;
     }
 
+    if (dataLocal() !== diaAtual) {
+      setDiaAtual(dataLocal());
+      throw new Error(
+        "Novo dia iniciado. Tente registrar novamente."
+      );
+    }
+
     bloqueioRegistro.current = true;
     setRegistrandoAgua(true);
 
     try {
 
-      const hoje = dataLocal();
-
-      const totalAnterior = hoje === dataConsumo
-        ? quantidade
-        : await carregarConsumoDia(usuarioId, hoje);
+      const hoje = diaAtual;
+      const totalAnterior = quantidade;
 
       await registrarConsumo(
         usuarioId,
@@ -262,8 +312,14 @@ export function AppProvider({ children, usuarioId }) {
         valor
       );
 
-      setDataConsumo(hoje);
-      setQuantidade(totalAnterior + valor);
+      if (dataLocal() === hoje) {
+        setConsumoDia({
+          data: hoje,
+          total: totalAnterior + valor,
+        });
+      } else {
+        setDiaAtual(dataLocal());
+      }
 
       return true;
 
@@ -341,6 +397,7 @@ export function AppProvider({ children, usuarioId }) {
         notificacoes,
         setNotificacoes,
 
+        diaAtual,
         quantidade,
         metaDiaria,
         setMetaDiaria,
