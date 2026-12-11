@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 import {
   View,
@@ -59,6 +59,11 @@ export default function CadastroScreen() {
 
   const [mensagem, setMensagem] = useState("");
   const [erro, setErro] = useState(false);
+
+  // SINCRONIZAR PREFERÊNCIAS
+  useEffect(() => {
+    setLembretes(notificacoes);
+  }, [notificacoes]);
 
   // FORMATAR DATA DE NASCIMENTO
   const formatarData = (texto) => {
