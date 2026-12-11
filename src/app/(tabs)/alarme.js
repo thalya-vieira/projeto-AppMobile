@@ -1,3 +1,4 @@
+import { KeyboardAvoidingView } from "react-native";
 import { useState } from "react";
 
 import {
@@ -379,7 +380,17 @@ export default function AlarmeScreen() {
         }
       >
 
-        <View style={styles.fundoModal}>
+        <KeyboardAvoidingView
+          behavior="padding"
+          style={{ flex: 1 }}
+        >
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={[
+              styles.fundoModal,
+              { flex: undefined, flexGrow: 1 },
+            ]}
+          >
 
           <View style={[
             styles.modal,
@@ -435,7 +446,8 @@ export default function AlarmeScreen() {
 
           </View>
 
-        </View>
+        </ScrollView>
+        </KeyboardAvoidingView>
 
       </Modal>
 

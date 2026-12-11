@@ -1,6 +1,5 @@
 
 import { Tabs } from "expo-router";
-
 import {
   House,
   ChartNoAxesColumn,
@@ -21,6 +20,7 @@ export default function TabsLayout() {
       screenOptions={{
 
         headerShown: false,
+        tabBarHideOnKeyboard: true,
 
         // CORES DOS ÍCONES
         tabBarActiveTintColor: tema.accent,

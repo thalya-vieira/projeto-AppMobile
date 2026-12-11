@@ -1,7 +1,7 @@
+import TelaComTeclado from "../../components/TelaComTeclado";
 import { useState } from "react";
 
 import {
-  ScrollView,
   View,
   Text,
   Pressable,
@@ -71,7 +71,7 @@ export default function InicioScreen() {
     : "#FFFFFF";
 
   return (
-    <ScrollView
+    <TelaComTeclado
       style={{
         flex: 1,
         backgroundColor: tema.background,
@@ -259,7 +259,7 @@ export default function InicioScreen() {
         </Cartao>
       )}
 
-    </ScrollView>
+    </TelaComTeclado>
   );
 }
 

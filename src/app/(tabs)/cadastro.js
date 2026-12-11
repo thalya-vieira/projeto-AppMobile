@@ -1,9 +1,9 @@
+import TelaComTeclado from "../../components/TelaComTeclado";
 import { useState, useEffect } from "react";
 
 import {
   View,
   Text,
-  ScrollView,
   Switch,
   Pressable,
   StyleSheet,
@@ -127,7 +127,7 @@ export default function CadastroScreen() {
   };
 
   return (
-    <ScrollView
+    <TelaComTeclado
       style={{
         flex: 1,
         backgroundColor: tema.background,
@@ -323,7 +323,7 @@ export default function CadastroScreen() {
         </Text>
       )}
 
-    </ScrollView>
+    </TelaComTeclado>
   );
 }
 
