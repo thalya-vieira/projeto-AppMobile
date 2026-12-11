@@ -1,5 +1,6 @@
 import {
   excluirConsumo,
+  carregarDiasConcluidos,
 } from "../services/historicoService";
 
 import {
@@ -444,6 +445,94 @@ export function AppProvider({ children, usuarioId }) {
     }
   };
 
+  // CRESCIMENTO PERMANENTE DA PLANTINHA
+  const [diasConcluidos, setDiasConcluidos] =
+    useState(null);
+
+  const [carregandoPlanta, setCarregandoPlanta] =
+    useState(true);
+
+  const [erroPlanta, setErroPlanta] = useState("");
+
+  const [tentativaPlanta, setTentativaPlanta] =
+    useState(0);
+
+  const progressoPlanta = Math.floor(
+    ((diasConcluidos ?? 0) / 30) * 100
+  );
+
+  const recarregarPlanta = () => {
+    setTentativaPlanta(n => n + 1);
+  };
+
+  useEffect(() => {
+
+    if (
+      !usuarioId ||
+      carregandoPerfil ||
+      erroPerfil ||
+      registrandoAgua ||
+      carregandoConsumo
+    ) {
+      return;
+    }
+
+    let ativo = true;
+
+    async function carregarPlanta() {
+
+      setCarregandoPlanta(true);
+      setErroPlanta("");
+
+      try {
+
+        const dias = await carregarDiasConcluidos(
+          usuarioId,
+          diaAtual
+        );
+
+        if (ativo) {
+          setDiasConcluidos(dias);
+        }
+
+        console.log("Metas concluidas:", dias, "/ 30");
+
+      } catch (error) {
+
+        if (ativo) {
+          setErroPlanta(
+            "Não foi possível atualizar a plantinha."
+          );
+        }
+
+        console.error(error.message);
+
+      } finally {
+
+        if (ativo) {
+          setCarregandoPlanta(false);
+        }
+      }
+    }
+
+    carregarPlanta();
+
+    return () => {
+      ativo = false;
+    };
+
+  }, [
+    usuarioId,
+    diaAtual,
+    quantidade,
+    carregandoPerfil,
+    erroPerfil,
+    registrandoAgua,
+    carregandoConsumo,
+    tentativaConsumo,
+    tentativaPlanta
+  ]);
+
   // AGUARDAR DADOS DO BANCO
   if (usuarioId && (carregandoPerfil || erroPerfil)) {
     return (
@@ -523,6 +612,11 @@ export function AppProvider({ children, usuarioId }) {
         erroConsumo,
         recarregarConsumo,
         excluirRegistro,
+        diasConcluidos,
+        progressoPlanta,
+        carregandoPlanta,
+        erroPlanta,
+        recarregarPlanta,
         statusNotificacoes,
         atualizarNotificacoes,
       }}

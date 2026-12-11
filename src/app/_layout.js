@@ -1,3 +1,4 @@
+import Comemoracao from "../components/Comemoracao";
 import ControleTeclado from "../components/ControleTeclado";
 import { useEffect, useState } from "react";
 
@@ -52,6 +53,8 @@ function Navegacao({ sessao }) {
         </Stack.Protected>
 
       </Stack>
+
+      {!!sessao && <Comemoracao />}
     </>
   );
 }

@@ -78,3 +78,51 @@ export async function excluirConsumo(usuarioId, id) {
 
   console.log("Registro de consumo excluido.");
 }
+
+
+// CONTAR METAS DIARIAS CONCLUIDAS
+export async function carregarDiasConcluidos(
+  usuarioId,
+  hoje
+) {
+
+  let concluidos = 0;
+  let limite = hoje;
+  let primeiraConsulta = true;
+
+  while (concluidos < 30) {
+
+    let consulta = supabase
+      .from("hidratacao_diaria")
+      .select("data")
+      .eq("usuario_id", usuarioId);
+
+    consulta = primeiraConsulta
+      ? consulta.lte("data", limite)
+      : consulta.lt("data", limite);
+
+    const { data: dias, error } = await consulta
+      .order("data", { ascending: false })
+      .limit(30);
+
+    if (error) throw error;
+    if (!dias.length) break;
+
+    const registros = await carregarHistorico(
+      usuarioId,
+      dias[dias.length - 1].data,
+      dias[0].data
+    );
+
+    concluidos += registros.filter(
+      dia => dia.meta > 0 && dia.ml >= dia.meta
+    ).length;
+
+    if (dias.length < 30) break;
+
+    limite = dias[dias.length - 1].data;
+    primeiraConsulta = false;
+  }
+
+  return Math.min(concluidos, 30);
+}

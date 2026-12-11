@@ -39,6 +39,11 @@ export default function InicioScreen() {
     quantidade,
     metaDiaria,
     progresso,
+    diasConcluidos,
+    progressoPlanta,
+    carregandoPlanta,
+    erroPlanta,
+    recarregarPlanta,
     registrarAgua,
     registrandoAgua,
     carregandoConsumo,
@@ -147,7 +152,7 @@ export default function InicioScreen() {
       <Cartao style={styles.plantaCard}>
 
         <Plantinha
-          progresso={progresso}
+          progresso={progressoPlanta}
           tamanho={230}
         />
 
@@ -155,10 +160,53 @@ export default function InicioScreen() {
           styles.mensagem,
           { color: tema.text },
         ]}>
-          {progresso >= 100
-            ? "Parabéns! Sua plantinha floresceu! 🌱"
-            : "Continue bebendo água para sua plantinha crescer! 🌱"}
+          {erroPlanta
+            ? erroPlanta
+            : carregandoPlanta
+              ? "Atualizando sua plantinha..."
+              : diasConcluidos >= 30
+                ? "Parabéns! Sua plantinha floresceu!"
+                : "Continue atingindo suas metas diárias!"}
         </Text>
+
+        <Text style={{
+          color: tema.accent,
+          fontFamily: typography.fonts.bold,
+          fontSize: 16,
+          marginTop: 12,
+          textAlign: "center",
+        }}>
+          {diasConcluidos ?? "—"} de 30 metas concluídas
+        </Text>
+
+        <View style={{
+          width: "85%",
+          height: 8,
+          borderRadius: 8,
+          backgroundColor: tema.progressTrack,
+          marginTop: 10,
+          overflow: "hidden",
+        }}>
+
+          <View style={{
+            height: 8,
+            width: `${progressoPlanta}%`,
+            backgroundColor: tema.accent,
+            borderRadius: 8,
+          }} />
+
+        </View>
+
+        {!!erroPlanta && (
+          <Pressable
+            onPress={recarregarPlanta}
+            style={{ padding: 12 }}
+          >
+            <Text style={{ color: tema.accent }}>
+              Tentar novamente
+            </Text>
+          </Pressable>
+        )}
 
       </Cartao>
 

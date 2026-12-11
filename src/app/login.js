@@ -1,3 +1,4 @@
+import RecuperacaoSenha from "../components/RecuperacaoSenha";
 import TelaComTeclado from "../components/TelaComTeclado";
 import { useState } from "react";
 
@@ -29,6 +30,7 @@ export default function LoginScreen() {
 
   const insets = useSafeAreaInsets();
 
+  const [recuperando, setRecuperando] = useState(false);
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [confirmacao, setConfirmacao] = useState("");
@@ -115,6 +117,22 @@ export default function LoginScreen() {
       setCarregando(false);
     }
   };
+
+  if (recuperando) {
+    return (
+      <RecuperacaoSenha
+        emailInicial={email}
+        styles={styles}
+        insets={insets}
+        voltar={() => {
+          setRecuperando(false);
+          setSenha("");
+          setConfirmacao("");
+          setMensagem("");
+        }}
+      />
+    );
+  }
 
   return (
     <TelaComTeclado
@@ -207,6 +225,21 @@ export default function LoginScreen() {
         </Pressable>
 
       </View>
+
+      {!cadastro && (
+        <Pressable
+          disabled={carregando}
+          onPress={() => setRecuperando(true)}
+          style={{
+            alignSelf: "flex-end",
+            marginBottom: 20,
+          }}
+        >
+          <Text style={styles.link}>
+            Esqueci minha senha
+          </Text>
+        </Pressable>
+      )}
 
       {/* CONFIRMACAO DA SENHA */}
       {cadastro && (

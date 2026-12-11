@@ -44,6 +44,10 @@ export default function HistoricoScreen() {
     quantidade,
     metaDiaria,
     progresso,
+    diasConcluidos,
+    carregandoPlanta,
+    erroPlanta,
+    recarregarPlanta,
     excluirRegistro,
     registrandoAgua,
     carregandoConsumo,
@@ -668,13 +672,35 @@ export default function HistoricoScreen() {
           Evolução da plantinha
         </Text>
 
+        <Text style={{
+          color: tema.accent,
+          fontFamily: typography.fonts.medium,
+          marginTop: 10,
+        }}>
+          {diasConcluidos ?? "—"} / 30 metas concluídas
+        </Text>
+
+        {carregandoPlanta && (
+          <Text style={{ color: tema.subtitle }}>
+            Atualizando evolução...
+          </Text>
+        )}
+
+        {!!erroPlanta && (
+          <Pressable onPress={recarregarPlanta}>
+            <Text style={{ color: tema.accent }}>
+              Tentar atualizar evolução
+            </Text>
+          </Pressable>
+        )}
+
         <View style={styles.evolucao}>
 
-          {[0, 25, 50, 75, 100].map((fase) => {
+          {[0, 1, 8, 15, 23, 30].map((fase) => {
 
-            const atingida = fase === 100
-              ? metaAtingida
-              : progresso >= fase;
+            const atingida =
+              diasConcluidos !== null &&
+              diasConcluidos >= fase;
 
             return (
               <View key={fase} style={styles.fase}>
@@ -683,8 +709,8 @@ export default function HistoricoScreen() {
                   opacity: atingida ? 1 : 0.4,
                 }}>
                   <Plantinha
-                    progresso={fase}
-                    tamanho={46}
+                    progresso={Math.floor(fase / 30 * 100)}
+                    tamanho={38}
                   />
                 </View>
 
@@ -704,7 +730,7 @@ export default function HistoricoScreen() {
                   styles.detalhe,
                   { color: tema.subtitle },
                 ]}>
-                  {fase}%
+                  {fase}d
                 </Text>
 
               </View>
