@@ -50,6 +50,8 @@ export default function AlarmeScreen() {
     usuarioId,
     notificacoes,
     setNotificacoes,
+    statusNotificacoes,
+    atualizarNotificacoes,
   } = useAppContext();
 
   // ALARMES DO BANCO
@@ -115,6 +117,7 @@ export default function AlarmeScreen() {
     try {
 
       await acao();
+      atualizarNotificacoes();
       return true;
 
     } catch (error) {
@@ -533,8 +536,7 @@ export default function AlarmeScreen() {
         styles.aviso,
         { color: tema.subtitle },
       ]}>
-        Os horários são salvos na sua conta.
-        As notificações serão integradas depois.
+        {statusNotificacoes || "Sincronizando lembretes..."}
       </Text>
 
       {/* MODAL DE CADASTRO E EDIÇÃO */}

@@ -1,4 +1,8 @@
 import {
+  sincronizarNotificacoes,
+} from "../services/notificacaoService";
+
+import {
   dataLocal,
   carregarConsumoDia,
   registrarConsumo,
@@ -331,6 +335,80 @@ export function AppProvider({ children, usuarioId }) {
     }
   };
 
+  // CONTROLE DE NOTIFICACOES
+  const [revisaoNotificacoes, setRevisaoNotificacoes] =
+    useState(0);
+
+  const [statusNotificacoes, setStatusNotificacoes] =
+    useState("");
+
+  const atualizarNotificacoes = () => {
+    setRevisaoNotificacoes(n => n + 1);
+  };
+
+  useEffect(() => {
+
+    if (usuarioId && (carregandoPerfil || erroPerfil)) {
+      return;
+    }
+
+    let ativo = true;
+    let revisao = 0;
+
+    async function sincronizar() {
+
+      const atual = ++revisao;
+
+      try {
+
+        const status = await sincronizarNotificacoes(
+          usuarioId,
+          notificacoes
+        );
+
+        if (ativo && atual === revisao) {
+          setStatusNotificacoes(status);
+        }
+
+      } catch (error) {
+
+        console.error(
+          "Erro nas notificacoes:",
+          error.message
+        );
+
+        if (ativo && atual === revisao) {
+          setStatusNotificacoes(
+            "Não foi possível programar os lembretes."
+          );
+        }
+      }
+    }
+
+    sincronizar();
+
+    const listener = AppState.addEventListener(
+      "change",
+      estado => {
+        if (estado === "active") {
+          sincronizar();
+        }
+      }
+    );
+
+    return () => {
+      ativo = false;
+      listener.remove();
+    };
+
+  }, [
+    usuarioId,
+    notificacoes,
+    carregandoPerfil,
+    erroPerfil,
+    revisaoNotificacoes
+  ]);
+
   // AGUARDAR DADOS DO BANCO
   if (usuarioId && (carregandoPerfil || erroPerfil)) {
     return (
@@ -409,6 +487,8 @@ export function AppProvider({ children, usuarioId }) {
         carregandoConsumo,
         erroConsumo,
         recarregarConsumo,
+        statusNotificacoes,
+        atualizarNotificacoes,
       }}
     >
       {children}
