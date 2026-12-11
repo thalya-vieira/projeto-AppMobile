@@ -3,16 +3,45 @@ import Svg, {
   Path,
   Ellipse,
   Circle,
-  Defs,
-  LinearGradient,
-  Stop,
+  Rect,
 } from "react-native-svg";
 
-// COMPONENTE DA PLANTINHA
+const CONTORNO = "#101827";
+
+// FOLHAS
+function Folha({ desenho, nervura, cor = "#42BC43" }) {
+  return (
+    <G>
+      <Path
+        d={desenho}
+        fill={cor}
+        stroke={CONTORNO}
+        strokeWidth={2.8}
+        strokeLinejoin="round"
+      />
+
+      <Path
+        d={nervura}
+        stroke="#16832D"
+        strokeWidth={2.4}
+        strokeLinecap="round"
+        fill="none"
+      />
+    </G>
+  );
+}
+
 export default function Plantinha({
   progresso = 0,
   tamanho = 220,
 }) {
+
+  const fase =
+    progresso >= 100 ? 5 :
+    progresso >= 75 ? 4 :
+    progresso >= 50 ? 3 :
+    progresso >= 25 ? 2 :
+    progresso > 0 ? 1 : 0;
 
   return (
     <Svg
@@ -21,149 +50,263 @@ export default function Plantinha({
       viewBox="0 0 220 220"
     >
 
-      <Defs>
-        <LinearGradient id="vaso" x1="0%" y1="0%" x2="100%" y2="0%">
-          <Stop offset="0%" stopColor="#A5BEC9" />
-          <Stop offset="50%" stopColor="#F0F8FA" />
-          <Stop offset="100%" stopColor="#819AA7" />
-        </LinearGradient>
-
-        <LinearGradient id="folha" x1="0%" y1="0%" x2="100%" y2="100%">
-          <Stop offset="0%" stopColor="#A6E35D" />
-          <Stop offset="100%" stopColor="#307D35" />
-        </LinearGradient>
-      </Defs>
-
-      {/* SOMBRA DO VASO */}
+      {/* SOMBRA */}
       <Ellipse
-        cx="110"
-        cy="195"
-        rx="70"
-        ry="10"
+        cx={110}
+        cy={207}
+        rx={66}
+        ry={8}
         fill="#00B4F0"
-        opacity={0.2}
+        opacity={0.15}
       />
-
-      {/* CAULE E PRIMEIRAS FOLHAS */}
-      {progresso > 0 && (
-        <G>
-          <Path
-            d="M110 145 Q100 100 112 65"
-            stroke="#49933E"
-            strokeWidth="5"
-            fill="none"
-          />
-
-          <Ellipse
-            cx="94" cy="116"
-            rx="25" ry="12"
-            transform={`rotate(${30} 94 116)`}
-            fill="url(#folha)"
-          />
-
-          <Ellipse
-            cx="127" cy="103"
-            rx="25" ry="12"
-            transform={`rotate(${-30} 127 103)`}
-            fill="url(#folha)"
-          />
-        </G>
-      )}
-
-      {/* CRESCIMENTO: 25% */}
-      {progresso >= 25 && (
-        <Ellipse
-          cx="78" cy="85"
-          rx="35" ry="15"
-          transform={`rotate(${30} 78 85)`}
-          fill="url(#folha)"
-        />
-      )}
-
-      {/* CRESCIMENTO: 50% */}
-      {progresso >= 50 && (
-        <Ellipse
-          cx="142" cy="70"
-          rx="35" ry="15"
-          transform={`rotate(${-35} 142 70)`}
-          fill="url(#folha)"
-        />
-      )}
-
-      {/* CRESCIMENTO: 75% */}
-      {progresso >= 75 && (
-        <G>
-          <Ellipse
-            cx="110" cy="47"
-            rx="15" ry="29"
-            fill="url(#folha)"
-          />
-
-          <Ellipse
-            cx="145" cy="125"
-            rx="28" ry="13"
-            transform={`rotate(${-20} 145 125)`}
-            fill="url(#folha)"
-          />
-        </G>
-      )}
-
-      {/* FLOR: META ATINGIDA */}
-      {progresso >= 100 && (
-        <G>
-          {[0, 72, 144, 216, 288].map((angulo) => (
-            <Ellipse
-              key={angulo}
-              cx="110"
-              cy="15"
-              rx="8"
-              ry="13"
-              transform={`rotate(${angulo} 110 28)`}
-              fill="#E5FAFF"
-            />
-          ))}
-
-          <Circle
-            cx="110"
-            cy="28"
-            r="8"
-            fill="#FFC95E"
-          />
-        </G>
-      )}
 
       {/* VASO */}
       <Path
-        d="M60 145 L160 145 L148 190 Q110 205 72 190 Z"
-        fill="url(#vaso)"
+        d="M58 150 L162 150 L151 194
+           Q149 204 138 205
+           H82 Q71 204 69 194 Z"
+        fill="#FFB629"
+        stroke={CONTORNO}
+        strokeWidth={3.5}
+        strokeLinejoin="round"
       />
 
-      <Ellipse
-        cx="110" cy="145"
-        rx="50" ry="11"
-        fill="#CEDDE4"
+      {/* SOMBRA DO VASO */}
+      <Path
+        d="M146 158 L136 190
+           Q133 197 117 198
+           H76 Q80 203 91 203
+           H138 Q148 202 150 192
+           L159 158 Z"
+        fill="#EB8A13"
+      />
+
+      {/* BRILHO DO VASO */}
+      <Path
+        d="M75 162 L82 190"
+        stroke="#FFE18A"
+        strokeWidth={5}
+        strokeLinecap="round"
+      />
+
+      {/* BORDA DO VASO */}
+      <Rect
+        x={51}
+        y={137}
+        width={118}
+        height={22}
+        rx={5}
+        fill="#C95C46"
+        stroke={CONTORNO}
+        strokeWidth={3.5}
+      />
+
+      <Path
+        d="M58 143 H161"
+        stroke="#F48F70"
+        strokeWidth={4}
+        strokeLinecap="round"
       />
 
       {/* TERRA */}
       <Ellipse
-        cx="110" cy="145"
-        rx="43" ry="7"
-        fill="#55432D"
+        cx={110}
+        cy={137}
+        rx={52}
+        ry={9}
+        fill="#82452E"
+        stroke={CONTORNO}
+        strokeWidth={3}
       />
 
       {/* SEMENTE */}
-      {progresso === 0 && (
+      {fase === 0 && (
         <Ellipse
-          cx="110" cy="143"
-          rx="8" ry="4"
-          fill="#C19560"
+          cx={110}
+          cy={126}
+          rx={12}
+          ry={8}
+          rotation={-30}
+          originX={110}
+          originY={126}
+          fill="#C98442"
+          stroke={CONTORNO}
+          strokeWidth={3}
         />
       )}
 
-      {/* GOTA DE ÁGUA */}
+      {/* CAULE */}
+      {fase > 0 && (
+        <Path
+          d={`M110 137 Q106 108 110 ${
+            fase === 1 ? 101 :
+            fase === 2 ? 75 : 43
+          }`}
+          stroke="#278C30"
+          strokeWidth={6}
+          strokeLinecap="round"
+          fill="none"
+        />
+      )}
+
+      {/* FOLHAS TRASEIRAS */}
+      {fase >= 3 && (
+        <G>
+          <Folha
+            desenho="M109 108 Q55 96 57 47
+                     Q105 48 109 108 Z"
+            nervura="M109 108 Q79 75 63 55"
+            cor="#8BDB37"
+          />
+
+          <Folha
+            desenho="M111 108 Q165 96 163 47
+                     Q115 48 111 108 Z"
+            nervura="M111 108 Q141 75 157 55"
+            cor="#8BDB37"
+          />
+        </G>
+      )}
+
+      {/* FOLHA CENTRAL */}
+      {fase >= 2 && fase < 5 && (
+        <G transform={
+          fase === 2
+            ? "translate(0 37)"
+            : fase === 3
+              ? "translate(0 18)"
+              : "translate(0 0)"
+        }>
+          <Folha
+            desenho="M110 119
+                     C70 91 78 49 110 16
+                     C142 49 150 91 110 119 Z"
+            nervura="M110 111 V29
+                     M110 69 Q94 61 88 47
+                     M110 69 Q126 61 132 47"
+            cor="#A9E53D"
+          />
+        </G>
+      )}
+
+      {/* FOLHAS PRINCIPAIS */}
+      {fase > 0 && (
+        <G transform={
+          fase === 1
+            ? "translate(55 68) scale(0.5)"
+            : "translate(0 0)"
+        }>
+          <Folha
+            desenho="M110 137
+                     Q45 136 34 79
+                     Q86 69 110 137 Z"
+            nervura="M110 137 Q73 100 42 84"
+            cor="#35B947"
+          />
+
+          <Folha
+            desenho="M110 137
+                     Q175 136 186 79
+                     Q134 69 110 137 Z"
+            nervura="M110 137 Q147 100 178 84"
+            cor="#35B947"
+          />
+        </G>
+      )}
+
+      {/* FLOR FINAL */}
+      {fase === 5 && (
+        <G>
+          {[0, 72, 144, 216, 288].map(angulo => (
+            <Ellipse
+              key={angulo}
+              cx={110}
+              cy={20}
+              rx={12}
+              ry={18}
+              rotation={angulo}
+              originX={110}
+              originY={36}
+              fill="#FFFDF3"
+              stroke={CONTORNO}
+              strokeWidth={3}
+            />
+          ))}
+
+          <Circle
+            cx={110}
+            cy={36}
+            r={12}
+            fill="#FFC52C"
+            stroke="#ED8B16"
+            strokeWidth={3}
+          />
+
+          <Circle
+            cx={106}
+            cy={32}
+            r={4}
+            fill="#FFE98A"
+          />
+
+          {/* ESTRELAS */}
+          <Path
+            d="M47 24 L51 34 L61 38
+               L51 42 L47 52 L43 42
+               L33 38 L43 34 Z"
+            fill="#FFD340"
+          />
+
+          <Path
+            d="M173 22 L177 32 L187 36
+               L177 40 L173 50 L169 40
+               L159 36 L169 32 Z"
+            fill="#FFD340"
+          />
+        </G>
+      )}
+
+      {/* OLHOS */}
+      {[89, 131].map(x => (
+        <G key={x}>
+          <Circle
+            cx={x}
+            cy={177}
+            r={9}
+            fill={CONTORNO}
+          />
+
+          <Circle
+            cx={x - 2}
+            cy={174}
+            r={3.5}
+            fill="#FFFFFF"
+          />
+
+          <Circle
+            cx={x + 3}
+            cy={181}
+            r={1.6}
+            fill="#FFFFFF"
+          />
+        </G>
+      ))}
+
+      {/* BOCA */}
       <Path
-        d="M110 157 C104 168 94 174 99 182 C104 193 118 193 123 182 C128 174 116 168 110 157 Z"
-        fill="#00B4F0"
+        d="M102 181 H118
+           Q110 197 102 181 Z"
+        fill="#592132"
+        stroke={CONTORNO}
+        strokeWidth={2}
+      />
+
+      <Ellipse
+        cx={110}
+        cy={187}
+        rx={4.5}
+        ry={2.5}
+        fill="#F48498"
       />
 
     </Svg>

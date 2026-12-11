@@ -10,6 +10,7 @@ import {
   ScrollView,
   Pressable,
   StyleSheet,
+  Modal,
 } from "react-native";
 
 import {
@@ -18,6 +19,8 @@ import {
   TrendingUp,
   CheckCircle,
   Lock,
+  Trash2,
+  GlassWater,
 } from "lucide-react-native";
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -41,9 +44,60 @@ export default function HistoricoScreen() {
     quantidade,
     metaDiaria,
     progresso,
+    excluirRegistro,
+    registrandoAgua,
+    carregandoConsumo,
   } = useAppContext();
 
   const [periodo, setPeriodo] = useState("Semanal");
+
+  const [registroExcluir, setRegistroExcluir] =
+    useState(null);
+
+  const [erroExclusao, setErroExclusao] =
+    useState("");
+
+  const [excluindo, setExcluindo] =
+    useState(false);
+
+  const confirmarExclusao = async () => {
+
+    if (!registroExcluir || excluindo) return;
+
+    setExcluindo(true);
+    setErroExclusao("");
+
+    try {
+
+      const sucesso = await excluirRegistro(
+        registroExcluir.id
+      );
+
+      if (sucesso) {
+
+        setRegistroExcluir(null);
+        setTentativa(n => n + 1);
+
+      } else {
+
+        setErroExclusao("Tente novamente.");
+
+      }
+
+    } catch (error) {
+
+      setErroExclusao(
+        "Não foi possível excluir o registro."
+      );
+
+      console.error(error.message);
+
+    } finally {
+
+      setExcluindo(false);
+
+    }
+  };
 
   const [historico, setHistorico] = useState([]);
   const [carregando, setCarregando] = useState(true);
@@ -400,6 +454,209 @@ export default function HistoricoScreen() {
           </Text>
         </Pressable>
       )}
+
+      {/* REGISTROS INDIVIDUAIS */}
+      <Cartao>
+
+        <Text style={[
+          styles.secao,
+          { color: tema.text, marginBottom: 12 },
+        ]}>
+          Registros de consumo
+        </Text>
+
+        {!carregando && !erro && diasRegistrados === 0 && (
+          <Text style={{ color: tema.subtitle }}>
+            Nenhum consumo registrado.
+          </Text>
+        )}
+
+        {!carregando && !erro && [...historico]
+          .reverse()
+          .map(dia => (
+
+          <View key={dia.data}>
+
+            {!!dia.registros?.length && (
+              <Text style={{
+                color: tema.subtitle,
+                marginVertical: 10,
+                fontSize: 12,
+              }}>
+                {dia.data.split("-").reverse().join("/")}
+              </Text>
+            )}
+
+            {[...(dia.registros || [])]
+              .sort((a, b) =>
+                b.data_hora.localeCompare(a.data_hora)
+              )
+              .map(registro => (
+
+                <View
+                  key={registro.id}
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 12,
+                    paddingVertical: 12,
+                    borderBottomWidth: 1,
+                    borderBottomColor: tema.border,
+                  }}
+                >
+
+                  <GlassWater
+                    size={23}
+                    color={tema.accent}
+                  />
+
+                  <View style={{ flex: 1 }}>
+
+                    <Text style={{
+                      color: tema.text,
+                      fontFamily: typography.fonts.bold,
+                      fontSize: 16,
+                    }}>
+                      {registro.quantidade_ml} ml
+                    </Text>
+
+                    <Text style={{
+                      color: tema.subtitle,
+                      fontSize: 12,
+                      marginTop: 4,
+                    }}>
+                      {new Date(registro.data_hora)
+                        .toLocaleTimeString("pt-BR", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                    </Text>
+
+                  </View>
+
+                  <Pressable
+                    disabled={
+                      registrandoAgua ||
+                      carregandoConsumo ||
+                      excluindo
+                    }
+                    onPress={() => {
+                      setErroExclusao("");
+                      setRegistroExcluir(registro);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Excluir consumo"
+                    hitSlop={10}
+                  >
+                    <Trash2
+                      size={20}
+                      color="#EF4444"
+                    />
+                  </Pressable>
+
+                </View>
+
+              ))}
+
+          </View>
+
+        ))}
+
+      </Cartao>
+
+      {/* CONFIRMAR EXCLUSAO */}
+      <Modal
+        visible={registroExcluir !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => {
+          if (!excluindo) setRegistroExcluir(null);
+        }}
+      >
+
+        <View style={{
+          flex: 1,
+          backgroundColor: "rgba(0,0,0,0.7)",
+          justifyContent: "center",
+          padding: 24,
+        }}>
+
+          <Cartao>
+
+            <Text style={[
+              styles.secao,
+              { color: tema.text },
+            ]}>
+              Excluir registro?
+            </Text>
+
+            <Text style={{
+              color: tema.subtitle,
+              marginVertical: 16,
+              lineHeight: 22,
+            }}>
+              Deseja excluir o consumo de{" "}
+              {registroExcluir?.quantidade_ml} ml?
+              Seu progresso será recalculado.
+            </Text>
+
+            {!!erroExclusao && (
+              <Text style={{
+                color: "#EF4444",
+                marginBottom: 12,
+              }}>
+                {erroExclusao}
+              </Text>
+            )}
+
+            <View style={{
+              flexDirection: "row",
+              gap: 10,
+            }}>
+
+              <Pressable
+                disabled={excluindo}
+                onPress={() => setRegistroExcluir(null)}
+                style={{
+                  flex: 1,
+                  padding: 14,
+                  borderWidth: 1,
+                  borderColor: tema.border,
+                  borderRadius: 24,
+                  alignItems: "center",
+                }}
+              >
+                <Text style={{ color: tema.text }}>
+                  Cancelar
+                </Text>
+              </Pressable>
+
+              <Pressable
+                disabled={excluindo}
+                onPress={confirmarExclusao}
+                style={{
+                  flex: 1,
+                  padding: 14,
+                  backgroundColor: "#EF4444",
+                  borderRadius: 24,
+                  alignItems: "center",
+                }}
+              >
+                <Text style={{
+                  color: "#FFFFFF",
+                  fontWeight: "bold",
+                }}>
+                  {excluindo ? "Excluindo..." : "Excluir"}
+                </Text>
+              </Pressable>
+
+            </View>
+
+          </Cartao>
+
+        </View>
+
+      </Modal>
 
       {/* EVOLUÇÃO DA PLANTINHA */}
       <Cartao>

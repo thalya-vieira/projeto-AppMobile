@@ -1,4 +1,8 @@
 import {
+  excluirConsumo,
+} from "../services/historicoService";
+
+import {
   sincronizarNotificacoes,
 } from "../services/notificacaoService";
 
@@ -409,6 +413,37 @@ export function AppProvider({ children, usuarioId }) {
     revisaoNotificacoes
   ]);
 
+  // EXCLUIR REGISTRO DE CONSUMO
+  const excluirRegistro = async (id) => {
+
+    if (
+      !usuarioId ||
+      carregandoConsumo ||
+      bloqueioRegistro.current
+    ) {
+      return false;
+    }
+
+    bloqueioRegistro.current = true;
+    setRegistrandoAgua(true);
+
+    try {
+
+      await excluirConsumo(usuarioId, id);
+
+      setCarregandoConsumo(true);
+      recarregarConsumo();
+
+      return true;
+
+    } finally {
+
+      bloqueioRegistro.current = false;
+      setRegistrandoAgua(false);
+
+    }
+  };
+
   // AGUARDAR DADOS DO BANCO
   if (usuarioId && (carregandoPerfil || erroPerfil)) {
     return (
@@ -487,6 +522,7 @@ export function AppProvider({ children, usuarioId }) {
         carregandoConsumo,
         erroConsumo,
         recarregarConsumo,
+        excluirRegistro,
         statusNotificacoes,
         atualizarNotificacoes,
       }}

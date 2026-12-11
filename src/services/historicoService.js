@@ -20,6 +20,7 @@ export async function carregarHistorico(
 
   const ids = dias.map(dia => dia.id);
   const totais = {};
+  const detalhes = {};
 
   let pagina = 0;
 
@@ -28,7 +29,7 @@ export async function carregarHistorico(
     const { data: registros, error: erroConsumo } =
       await supabase
         .from("consumo")
-        .select("hidratacao_id, quantidade_ml")
+        .select("id, hidratacao_id, quantidade_ml, data_hora")
         .eq("usuario_id", usuarioId)
         .in("hidratacao_id", ids)
         .order("id")
@@ -39,6 +40,10 @@ export async function carregarHistorico(
     registros.forEach(registro => {
 
       const id = registro.hidratacao_id;
+
+      if (!detalhes[id]) detalhes[id] = [];
+
+      detalhes[id].push(registro);
 
       totais[id] =
         (totais[id] || 0) + registro.quantidade_ml;
@@ -53,5 +58,23 @@ export async function carregarHistorico(
     data: dia.data,
     meta: dia.meta_ml,
     ml: totais[dia.id] || 0,
+    registros: detalhes[dia.id] || [],
   }));
+}
+
+
+// EXCLUIR REGISTRO INDIVIDUAL
+export async function excluirConsumo(usuarioId, id) {
+
+  const { error } = await supabase
+    .from("consumo")
+    .delete()
+    .eq("usuario_id", usuarioId)
+    .eq("id", id)
+    .select("id")
+    .single();
+
+  if (error) throw error;
+
+  console.log("Registro de consumo excluido.");
 }
