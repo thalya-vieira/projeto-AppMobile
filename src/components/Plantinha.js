@@ -57,16 +57,14 @@ export default function Plantinha({
           <Ellipse
             cx="94" cy="116"
             rx="25" ry="12"
-            rotation={30}
-            origin="94, 116"
+            transform={`rotate(${30} 94 116)`}
             fill="url(#folha)"
           />
 
           <Ellipse
             cx="127" cy="103"
             rx="25" ry="12"
-            rotation={-30}
-            origin="127, 103"
+            transform={`rotate(${-30} 127 103)`}
             fill="url(#folha)"
           />
         </G>
@@ -77,8 +75,7 @@ export default function Plantinha({
         <Ellipse
           cx="78" cy="85"
           rx="35" ry="15"
-          rotation={30}
-          origin="78, 85"
+          transform={`rotate(${30} 78 85)`}
           fill="url(#folha)"
         />
       )}
@@ -88,8 +85,7 @@ export default function Plantinha({
         <Ellipse
           cx="142" cy="70"
           rx="35" ry="15"
-          rotation={-35}
-          origin="142, 70"
+          transform={`rotate(${-35} 142 70)`}
           fill="url(#folha)"
         />
       )}
@@ -106,8 +102,7 @@ export default function Plantinha({
           <Ellipse
             cx="145" cy="125"
             rx="28" ry="13"
-            rotation={-20}
-            origin="145, 125"
+            transform={`rotate(${-20} 145 125)`}
             fill="url(#folha)"
           />
         </G>
@@ -123,8 +118,7 @@ export default function Plantinha({
               cy="15"
               rx="8"
               ry="13"
-              rotation={angulo}
-              origin="110, 28"
+              transform={`rotate(${angulo} 110 28)`}
               fill="#E5FAFF"
             />
           ))}

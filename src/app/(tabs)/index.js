@@ -11,9 +11,10 @@ import {
 import {
   GlassWater,
   Droplet,
-  Plus,
+  Bell,
 } from "lucide-react-native";
 
+import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useAppContext } from "../../contexts/AppContext";
@@ -29,9 +30,11 @@ import BarraProgresso from "../../components/BarraProgresso";
 export default function InicioScreen() {
 
   const insets = useSafeAreaInsets();
+  const router = useRouter();
 
   const {
     tema,
+    temaAtual,
     nomeUsuario,
     quantidade,
     metaDiaria,
@@ -47,7 +50,7 @@ export default function InicioScreen() {
 
   const [erro, setErro] = useState("");
 
-  // REGISTRO PERSONALIZADO
+  // REGISTRAR QUANTIDADE PERSONALIZADA
   const registrarPersonalizado = () => {
 
     const valor = Number(valorPersonalizado);
@@ -58,11 +61,14 @@ export default function InicioScreen() {
     }
 
     registrarAgua(valor);
-
     setValorPersonalizado("");
     setMostrarCampo(false);
     setErro("");
   };
+
+  const corBotao = temaAtual === "dark"
+    ? "#05080B"
+    : "#FFFFFF";
 
   return (
     <ScrollView
@@ -74,67 +80,66 @@ export default function InicioScreen() {
         styles.container,
         { paddingTop: insets.top + 20 },
       ]}
+      showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
     >
 
       {/* CABEÇALHO */}
-      <Text style={[
-        styles.titulo,
-        { color: tema.text },
-      ]}>
-        Olá, {nomeUsuario.trim() || "visitante"}! 👋
-      </Text>
+      <View style={styles.cabecalho}>
 
-      <Text style={[
-        styles.subtitulo,
-        { color: tema.subtitle },
-      ]}>
-        Hidrate-se e cuide da sua plantinha.
-      </Text>
+        <View style={{ flex: 1 }}>
+
+          <Text style={[
+            styles.titulo,
+            { color: tema.text },
+          ]}>
+            Olá, {nomeUsuario.trim() || "visitante"}! 👋
+          </Text>
+
+          <Text style={[
+            styles.subtitulo,
+            { color: tema.subtitle },
+          ]}>
+            Vamos nos hidratar hoje?
+          </Text>
+
+        </View>
+
+        <Pressable
+          onPress={() => router.push("/alarme")}
+          accessibilityRole="button"
+          accessibilityLabel="Abrir alarmes"
+          hitSlop={10}
+        >
+          <Bell
+            size={24}
+            color={tema.text}
+          />
+        </Pressable>
+
+      </View>
 
       {/* CARTÃO DA PLANTINHA */}
       <Cartao style={styles.plantaCard}>
 
-        <Text style={[
-          styles.secao,
-          { color: tema.text },
-        ]}>
-          Minha plantinha
-        </Text>
-
-        <Plantinha progresso={progresso} />
-
-        <Text style={[
-          styles.secao,
-          { color: tema.text },
-        ]}>
-          {progresso >= 100
-            ? "Sua plantinha floresceu!"
-            : progresso >= 50
-              ? "Sua plantinha está crescendo!"
-              : quantidade > 0
-                ? "Sua plantinha está brotando!"
-                : "Sua plantinha espera por água!"}
-        </Text>
+        <Plantinha
+          progresso={progresso}
+          tamanho={230}
+        />
 
         <Text style={[
           styles.mensagem,
-          { color: tema.subtitle },
+          { color: tema.text },
         ]}>
-          Cada copo ajuda sua planta a crescer.
+          {progresso >= 100
+            ? "Parabéns! Sua plantinha floresceu! 🌱"
+            : "Continue bebendo água para sua plantinha crescer! 🌱"}
         </Text>
 
       </Cartao>
 
-      {/* META DIÁRIA */}
-      <Cartao>
-
-        <Text style={[
-          styles.secao,
-          { color: tema.text, marginBottom: 14 },
-        ]}>
-          Meta diária
-        </Text>
+      {/* PROGRESSO DIÁRIO */}
+      <Cartao style={styles.progressoCard}>
 
         <BarraProgresso
           quantidade={quantidade}
@@ -143,14 +148,37 @@ export default function InicioScreen() {
 
       </Cartao>
 
-      {/* REGISTRO RÁPIDO */}
-      <Text style={[
-        styles.secao,
-        { color: tema.text, marginBottom: 14 },
-      ]}>
-        Registrar água
-      </Text>
+      {/* BOTÃO PRINCIPAL */}
+      <Pressable
+        onPress={() => {
+          setMostrarCampo(!mostrarCampo);
+          setErro("");
+        }}
+        accessibilityRole="button"
+        style={({ pressed }) => [
+          styles.botaoPrincipal,
+          {
+            backgroundColor: tema.accent,
+            opacity: pressed ? 0.8 : 1,
+          },
+        ]}
+      >
 
+        <GlassWater
+          color={corBotao}
+          size={22}
+        />
+
+        <Text style={[
+          styles.textoBotao,
+          { color: corBotao },
+        ]}>
+          Registrar água
+        </Text>
+
+      </Pressable>
+
+      {/* REGISTROS RÁPIDOS */}
       <View style={styles.opcoes}>
 
         {[200, 300, 500].map((ml) => (
@@ -171,8 +199,8 @@ export default function InicioScreen() {
           >
 
             <GlassWater
-              color={tema.accent}
-              size={32}
+              size={24}
+              color={tema.text}
             />
 
             <Text style={[
@@ -189,29 +217,6 @@ export default function InicioScreen() {
       </View>
 
       {/* REGISTRO PERSONALIZADO */}
-      <Pressable
-        onPress={() => {
-          setMostrarCampo(!mostrarCampo);
-          setErro("");
-        }}
-        accessibilityRole="button"
-        style={[
-          styles.personalizado,
-          { borderColor: tema.accent },
-        ]}
-      >
-
-        <Plus color={tema.accent} size={20} />
-
-        <Text style={[
-          styles.quantidade,
-          { color: tema.accent },
-        ]}>
-          Outra quantidade
-        </Text>
-
-      </Pressable>
-
       {mostrarCampo && (
         <Cartao>
 
@@ -226,15 +231,30 @@ export default function InicioScreen() {
           />
 
           {erro !== "" && (
-            <Text style={{ color: "#EF4444", marginBottom: 12 }}>
+            <Text style={{
+              color: "#EF4444",
+              marginBottom: 12,
+            }}>
               {erro}
             </Text>
           )}
 
           <Botao
-            titulo="Registrar água"
+            titulo="Confirmar registro"
             onPress={registrarPersonalizado}
           />
+
+          <View style={{ marginTop: 10 }}>
+            <Botao
+              titulo="Cancelar"
+              secundario
+              onPress={() => {
+                setMostrarCampo(false);
+                setValorPersonalizado("");
+                setErro("");
+              }}
+            />
+          </View>
 
         </Cartao>
       )}
@@ -247,72 +267,86 @@ export default function InicioScreen() {
 const styles = StyleSheet.create({
 
   container: {
-    paddingHorizontal: 20,
-    paddingBottom: 30,
+    paddingHorizontal: 18,
+    paddingBottom: 24,
     width: "100%",
     maxWidth: 480,
     alignSelf: "center",
   },
 
+  cabecalho: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    marginBottom: 22,
+  },
+
   titulo: {
     fontFamily: typography.fonts.bold,
-    fontSize: 28,
+    fontSize: 26,
   },
 
   subtitulo: {
     fontFamily: typography.fonts.regular,
     fontSize: 14,
     marginTop: 6,
-    marginBottom: 22,
   },
 
   plantaCard: {
     alignItems: "center",
-    paddingVertical: 22,
-  },
-
-  secao: {
-    fontFamily: typography.fonts.semibold,
-    fontSize: 17,
+    paddingVertical: 16,
+    marginBottom: 12,
   },
 
   mensagem: {
-    fontFamily: typography.fonts.regular,
-    fontSize: 13,
+    fontFamily: typography.fonts.medium,
+    fontSize: 14,
     textAlign: "center",
-    marginTop: 8,
+    lineHeight: 21,
+    paddingHorizontal: 12,
+    marginBottom: 4,
+  },
+
+  progressoCard: {
+    padding: 16,
+    marginBottom: 12,
+  },
+
+  botaoPrincipal: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 54,
+    borderRadius: 30,
+    gap: 10,
+    marginBottom: 12,
+  },
+
+  textoBotao: {
+    fontFamily: typography.fonts.bold,
+    fontSize: 16,
   },
 
   opcoes: {
     flexDirection: "row",
-    gap: 10,
+    gap: 8,
     marginBottom: 14,
   },
 
   opcao: {
     flex: 1,
     borderWidth: 1,
-    borderRadius: 16,
+    borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 20,
-    gap: 10,
+    paddingVertical: 14,
+    gap: 8,
   },
 
   quantidade: {
-    fontFamily: typography.fonts.semibold,
-    fontSize: 14,
-  },
-
-  personalizado: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderRadius: 16,
-    minHeight: 54,
-    gap: 8,
-    marginBottom: 16,
+    fontFamily: typography.fonts.medium,
+    fontSize: 13,
   },
 
 });

@@ -1,70 +1,71 @@
 import { View, Text, StyleSheet } from "react-native";
+import { Droplet } from "lucide-react-native";
 
 import { useAppContext } from "../contexts/AppContext";
 import { typography } from "../styles/typography";
 
-// BARRA DE PROGRESSO DA HIDRATAÇÃO
 export default function BarraProgresso({
   quantidade = 0,
   meta = 2000,
 }) {
   const { tema } = useAppContext();
 
-  // CALCULAR O PERCENTUAL
+  // CALCULAR O PROGRESSO
   const percentual = meta > 0
     ? Math.max(0, Math.round((quantidade / meta) * 100))
     : 0;
 
   const progresso = Math.min(percentual, 100);
-  const restante = Math.max(meta - quantidade, 0);
+
+  // FORMATAR OS NÚMEROS
+  const formatar = (valor) =>
+    valor.toLocaleString("pt-BR");
 
   return (
     <View style={styles.container}>
 
-      <View style={styles.cabecalho}>
+      <Droplet
+        size={34}
+        color={tema.accent}
+        strokeWidth={2}
+      />
 
-        <Text style={[styles.quantidade, {
-          color: tema.accent,
-        }]}>
-          {quantidade} ml
-        </Text>
+      <View style={styles.conteudo}>
 
-        <Text style={[styles.meta, {
-          color: tema.subtitle,
-        }]}>
-          / {meta} ml
-        </Text>
+        <View style={styles.cabecalho}>
 
-      </View>
+          <Text style={[
+            styles.texto,
+            { color: tema.text },
+          ]}>
+            {formatar(quantidade)} ml de {formatar(meta)} ml
+          </Text>
 
-      <View style={[
-        styles.trilho,
-        { backgroundColor: tema.progressTrack },
-      ]}>
-        <View
-          style={[
+          <Text style={[
+            styles.texto,
+            { color: tema.text },
+          ]}>
+            {percentual}%
+          </Text>
+
+        </View>
+
+        <View style={[
+          styles.trilho,
+          { backgroundColor: tema.progressTrack },
+        ]}>
+
+          <View style={[
             styles.progresso,
             {
               width: `${progresso}%`,
               backgroundColor: tema.accent,
             },
-          ]}
-        />
+          ]} />
+
+        </View>
+
       </View>
-
-      <Text style={[styles.percentual, {
-        color: tema.accent,
-      }]}>
-        {percentual}% da meta
-      </Text>
-
-      <Text style={[styles.mensagem, {
-        color: tema.subtitle,
-      }]}>
-        {meta > 0 && restante === 0
-          ? "Parabéns! Meta atingida."
-          : `Faltam ${restante} ml para sua meta.`}
-      </Text>
 
     </View>
   );
@@ -72,27 +73,30 @@ export default function BarraProgresso({
 
 const styles = StyleSheet.create({
   container: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+  },
+
+  conteudo: {
+    flex: 1,
     gap: 10,
   },
 
   cabecalho: {
     flexDirection: "row",
-    alignItems: "baseline",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
     gap: 6,
   },
 
-  quantidade: {
-    fontFamily: typography.fonts.bold,
-    fontSize: 28,
-  },
-
-  meta: {
-    fontFamily: typography.fonts.regular,
-    fontSize: 14,
+  texto: {
+    fontFamily: typography.fonts.semibold,
+    fontSize: 13,
   },
 
   trilho: {
-    height: 12,
+    height: 11,
     borderRadius: 20,
     overflow: "hidden",
   },
@@ -100,16 +104,5 @@ const styles = StyleSheet.create({
   progresso: {
     height: "100%",
     borderRadius: 20,
-  },
-
-  percentual: {
-    fontFamily: typography.fonts.semibold,
-    textAlign: "right",
-    fontSize: 14,
-  },
-
-  mensagem: {
-    fontFamily: typography.fonts.regular,
-    fontSize: 13,
   },
 });
