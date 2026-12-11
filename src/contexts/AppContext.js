@@ -35,7 +35,7 @@ import { supabase } from "../services/supabase";
 
 import {
   carregarPerfil,
-  atualizarPerfil,
+  salvarPerfilCompleto,
 } from "../services/usuarioService";
 
 const AppContext = createContext(null);
@@ -141,7 +141,16 @@ export function AppProvider({ children, usuarioId }) {
       throw new Error("Usuário não autenticado.");
     }
 
-    const perfil = await atualizarPerfil(usuarioId, {
+    if (bloqueioRegistro.current || carregandoConsumo) {
+      throw new Error("Aguarde a atualizacao do consumo.");
+    }
+
+    bloqueioRegistro.current = true;
+    setRegistrandoAgua(true);
+
+    try {
+
+    const perfil = await salvarPerfilCompleto({
       nome: nome.trim(),
       data_nascimento: nascimento
         ? nascimento.split("/").reverse().join("-")
@@ -149,9 +158,17 @@ export function AppProvider({ children, usuarioId }) {
       meta_diaria: meta,
       notificacoes: lembretes,
       tema: temaAtual,
-    });
+    }, dataLocal());
 
     aplicarPerfil(perfil);
+
+    setCarregandoConsumo(true);
+    recarregarConsumo();
+
+    } finally {
+      bloqueioRegistro.current = false;
+      setRegistrandoAgua(false);
+    }
   };
 
   // CALCULAR PROGRESSO

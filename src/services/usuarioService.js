@@ -40,3 +40,22 @@ export async function atualizarPerfil(id, dados) {
 
   return data;
 }
+
+// SALVAR PERFIL E META DO DIA
+export async function salvarPerfilCompleto(dados, dia) {
+
+  const { data, error } = await supabase
+    .rpc("salvar_perfil_hidratacao", {
+      p_nome: dados.nome,
+      p_nascimento: dados.data_nascimento,
+      p_meta: dados.meta_diaria,
+      p_lembretes: dados.notificacoes,
+      p_tema: dados.tema,
+      p_data: dia,
+    })
+    .single();
+
+  if (error) throw error;
+
+  return data;
+}

@@ -126,9 +126,7 @@ export default function Plantinha({
           cy={126}
           rx={12}
           ry={8}
-          rotation={-30}
-          originX={110}
-          originY={126}
+          transform="rotate(-30 110 126)"
           fill="#C98442"
           stroke={CONTORNO}
           strokeWidth={3}
@@ -224,9 +222,7 @@ export default function Plantinha({
               cy={20}
               rx={12}
               ry={18}
-              rotation={angulo}
-              originX={110}
-              originY={36}
+              transform={`rotate(${angulo} 110 36)`}
               fill="#FFFDF3"
               stroke={CONTORNO}
               strokeWidth={3}
