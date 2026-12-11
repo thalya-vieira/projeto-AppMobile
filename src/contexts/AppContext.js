@@ -1,27 +1,60 @@
-
 import { createContext, useContext, useState } from "react";
 
 import { colors } from "../styles/colors";
 
-// CRIANDO O CONTEXTO GLOBAL
+// CONTEXTO GLOBAL
 const AppContext = createContext(null);
 
-// PROVIDER DO APLICATIVO
 export function AppProvider({ children }) {
 
-  // ESTADO GLOBAL DO TEMA
+  // TEMA
   const [temaAtual, setTemaAtual] = useState("dark");
 
-  // ESTADO GLOBAL DO USUÁRIO
+  // USUÁRIO
   const [nomeUsuario, setNomeUsuario] = useState("");
+
+  // HIDRATAÇÃO
+  const [quantidade, setQuantidade] = useState(0);
+  const [metaDiaria, setMetaDiaria] = useState(2000);
+
+  // CALCULAR PROGRESSO
+  const progresso = metaDiaria > 0
+    ? Math.round((quantidade / metaDiaria) * 100)
+    : 0;
 
   // PALETA ATUAL
   const tema = colors[temaAtual] || colors.dark;
 
-  // ALTERNAR ENTRE TEMA CLARO E ESCURO
+  // ALTERNAR TEMA
   const trocarTema = () => {
     setTemaAtual((anterior) =>
       anterior === "dark" ? "light" : "dark"
+    );
+  };
+
+  // REGISTRAR ÁGUA
+  const registrarAgua = (ml) => {
+
+    const valor = Number(ml);
+
+    if (!Number.isFinite(valor) || valor <= 0) {
+      return;
+    }
+
+    setQuantidade((anterior) => anterior + valor);
+  };
+
+  // REMOVER QUANTIDADE
+  const removerAgua = (ml) => {
+
+    const valor = Number(ml);
+
+    if (!Number.isFinite(valor) || valor <= 0) {
+      return;
+    }
+
+    setQuantidade((anterior) =>
+      Math.max(0, anterior - valor)
     );
   };
 
@@ -31,8 +64,17 @@ export function AppProvider({ children }) {
         temaAtual,
         tema,
         trocarTema,
+
         nomeUsuario,
         setNomeUsuario,
+
+        quantidade,
+        metaDiaria,
+        setMetaDiaria,
+        progresso,
+
+        registrarAgua,
+        removerAgua,
       }}
     >
       {children}
@@ -40,7 +82,7 @@ export function AppProvider({ children }) {
   );
 }
 
-// ACESSAR O CONTEXTO GLOBAL
+// ACESSAR CONTEXTO
 export function useAppContext() {
 
   const contexto = useContext(AppContext);

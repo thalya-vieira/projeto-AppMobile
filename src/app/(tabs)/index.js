@@ -1,95 +1,318 @@
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { useState } from "react";
+
+import {
+  ScrollView,
+  View,
+  Text,
+  Pressable,
+  StyleSheet,
+} from "react-native";
+
+import {
+  GlassWater,
+  Droplet,
+  Plus,
+} from "lucide-react-native";
+
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useAppContext } from "../../contexts/AppContext";
+import { typography } from "../../styles/typography";
 
+import Cartao from "../../components/Cartao";
+import Botao from "../../components/Botao";
+import CampoTexto from "../../components/CampoTexto";
+import Plantinha from "../../components/Plantinha";
+import BarraProgresso from "../../components/BarraProgresso";
+
+// TELA INICIAL
 export default function InicioScreen() {
-  const { tema, nomeUsuario } = useAppContext();
-  const quantidade = 4;
-  const meta = 8;
-  const progresso = Math.round((quantidade / meta) * 100);
+
+  const insets = useSafeAreaInsets();
+
+  const {
+    tema,
+    nomeUsuario,
+    quantidade,
+    metaDiaria,
+    progresso,
+    registrarAgua,
+  } = useAppContext();
+
+  const [valorPersonalizado, setValorPersonalizado] =
+    useState("");
+
+  const [mostrarCampo, setMostrarCampo] =
+    useState(false);
+
+  const [erro, setErro] = useState("");
+
+  // REGISTRO PERSONALIZADO
+  const registrarPersonalizado = () => {
+
+    const valor = Number(valorPersonalizado);
+
+    if (!Number.isInteger(valor) || valor <= 0) {
+      setErro("Informe uma quantidade válida.");
+      return;
+    }
+
+    registrarAgua(valor);
+
+    setValorPersonalizado("");
+    setMostrarCampo(false);
+    setErro("");
+  };
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: tema.background }}
-      contentContainerStyle={{ padding: 20, paddingTop: 64, paddingBottom: 40 }}
+      style={{
+        flex: 1,
+        backgroundColor: tema.background,
+      }}
+      contentContainerStyle={[
+        styles.container,
+        { paddingTop: insets.top + 20 },
+      ]}
+      keyboardShouldPersistTaps="handled"
     >
-      <Text style={{ color: tema.subtitle, fontSize: 15 }}>
-        Olá, {nomeUsuario.trim() || "aguado"} 👋
-      </Text>
-      <Text style={{ color: tema.text, fontSize: 28, fontWeight: "800", marginTop: 4 }}>
-        Bora beber água?
+
+      {/* CABEÇALHO */}
+      <Text style={[
+        styles.titulo,
+        { color: tema.text },
+      ]}>
+        Olá, {nomeUsuario.trim() || "visitante"}! 👋
       </Text>
 
-      <View
-        style={{
-          alignItems: "center",
-          marginTop: 24,
-          marginBottom: 20,
-          borderRadius: 28,
-          backgroundColor: tema.surface,
-          paddingVertical: 28,
-          shadowColor: "#86A8B8",
-          shadowOpacity: 0.12,
-          shadowRadius: 16,
-          elevation: 3,
-        }}
-      >
-        <Text style={{ fontSize: 90 }}>🌱</Text>
-        <Text style={{ color: tema.text, fontSize: 18, fontWeight: "700", marginTop: 8 }}>
-          Sua plantinha está crescendo
+      <Text style={[
+        styles.subtitulo,
+        { color: tema.subtitle },
+      ]}>
+        Hidrate-se e cuide da sua plantinha.
+      </Text>
+
+      {/* CARTÃO DA PLANTINHA */}
+      <Cartao style={styles.plantaCard}>
+
+        <Text style={[
+          styles.secao,
+          { color: tema.text },
+        ]}>
+          Minha plantinha
         </Text>
+
+        <Plantinha progresso={progresso} />
+
+        <Text style={[
+          styles.secao,
+          { color: tema.text },
+        ]}>
+          {progresso >= 100
+            ? "Sua plantinha floresceu!"
+            : progresso >= 50
+              ? "Sua plantinha está crescendo!"
+              : quantidade > 0
+                ? "Sua plantinha está brotando!"
+                : "Sua plantinha espera por água!"}
+        </Text>
+
+        <Text style={[
+          styles.mensagem,
+          { color: tema.subtitle },
+        ]}>
+          Cada copo ajuda sua planta a crescer.
+        </Text>
+
+      </Cartao>
+
+      {/* META DIÁRIA */}
+      <Cartao>
+
+        <Text style={[
+          styles.secao,
+          { color: tema.text, marginBottom: 14 },
+        ]}>
+          Meta diária
+        </Text>
+
+        <BarraProgresso
+          quantidade={quantidade}
+          meta={metaDiaria}
+        />
+
+      </Cartao>
+
+      {/* REGISTRO RÁPIDO */}
+      <Text style={[
+        styles.secao,
+        { color: tema.text, marginBottom: 14 },
+      ]}>
+        Registrar água
+      </Text>
+
+      <View style={styles.opcoes}>
+
+        {[200, 300, 500].map((ml) => (
+
+          <Pressable
+            key={ml}
+            onPress={() => registrarAgua(ml)}
+            accessibilityRole="button"
+            accessibilityLabel={`Registrar ${ml} mililitros`}
+            style={({ pressed }) => [
+              styles.opcao,
+              {
+                backgroundColor: tema.surface,
+                borderColor: tema.border,
+                opacity: pressed ? 0.7 : 1,
+              },
+            ]}
+          >
+
+            <GlassWater
+              color={tema.accent}
+              size={32}
+            />
+
+            <Text style={[
+              styles.quantidade,
+              { color: tema.text },
+            ]}>
+              +{ml} ml
+            </Text>
+
+          </Pressable>
+
+        ))}
+
       </View>
 
-      <View
-        style={{
-          backgroundColor: tema.surface,
-          borderRadius: 22,
-          padding: 18,
+      {/* REGISTRO PERSONALIZADO */}
+      <Pressable
+        onPress={() => {
+          setMostrarCampo(!mostrarCampo);
+          setErro("");
         }}
+        accessibilityRole="button"
+        style={[
+          styles.personalizado,
+          { borderColor: tema.accent },
+        ]}
       >
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-          <Text style={{ color: tema.text, fontSize: 17, fontWeight: "700" }}>Progresso diário</Text>
-          <Text style={{ color: "#1D6FA5", fontSize: 17, fontWeight: "800" }}>
-            {quantidade}/{meta} copos
-          </Text>
-        </View>
 
-        <View
-          style={{
-            height: 14,
-            borderRadius: 10,
-            backgroundColor: "#DDEBF1",
-            marginTop: 16,
-            overflow: "hidden",
-          }}
-        >
-          <View
-            style={{
-              height: "100%",
-              width: `${progresso}%`,
-              borderRadius: 10,
-              backgroundColor: "#51A9D6",
-            }}
+        <Plus color={tema.accent} size={20} />
+
+        <Text style={[
+          styles.quantidade,
+          { color: tema.accent },
+        ]}>
+          Outra quantidade
+        </Text>
+
+      </Pressable>
+
+      {mostrarCampo && (
+        <Cartao>
+
+          <CampoTexto
+            titulo="Quantidade de água"
+            valor={valorPersonalizado}
+            onChangeText={setValorPersonalizado}
+            keyboardType="number-pad"
+            placeholder="Ex: 250"
+            icone={Droplet}
+            unidade="ml"
           />
-        </View>
 
-        <Text style={{ color: tema.subtitle, textAlign: "center", marginTop: 10 }}>
-          {progresso}% da meta concluída
-        </Text>
+          {erro !== "" && (
+            <Text style={{ color: "#EF4444", marginBottom: 12 }}>
+              {erro}
+            </Text>
+          )}
 
-        <Pressable
-          style={{
-            backgroundColor: "#51A9D6",
-            marginTop: 18,
-            borderRadius: 16,
-            minHeight: 54,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <Text style={{ color: "#FFFFFF", fontSize: 17, fontWeight: "800" }}>+ Registrar copo</Text>
-        </Pressable>
-      </View>
+          <Botao
+            titulo="Registrar água"
+            onPress={registrarPersonalizado}
+          />
+
+        </Cartao>
+      )}
+
     </ScrollView>
   );
 }
+
+// ESTILOS DA TELA
+const styles = StyleSheet.create({
+
+  container: {
+    paddingHorizontal: 20,
+    paddingBottom: 30,
+    width: "100%",
+    maxWidth: 480,
+    alignSelf: "center",
+  },
+
+  titulo: {
+    fontFamily: typography.fonts.bold,
+    fontSize: 28,
+  },
+
+  subtitulo: {
+    fontFamily: typography.fonts.regular,
+    fontSize: 14,
+    marginTop: 6,
+    marginBottom: 22,
+  },
+
+  plantaCard: {
+    alignItems: "center",
+    paddingVertical: 22,
+  },
+
+  secao: {
+    fontFamily: typography.fonts.semibold,
+    fontSize: 17,
+  },
+
+  mensagem: {
+    fontFamily: typography.fonts.regular,
+    fontSize: 13,
+    textAlign: "center",
+    marginTop: 8,
+  },
+
+  opcoes: {
+    flexDirection: "row",
+    gap: 10,
+    marginBottom: 14,
+  },
+
+  opcao: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 20,
+    gap: 10,
+  },
+
+  quantidade: {
+    fontFamily: typography.fonts.semibold,
+    fontSize: 14,
+  },
+
+  personalizado: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderRadius: 16,
+    minHeight: 54,
+    gap: 8,
+    marginBottom: 16,
+  },
+
+});
