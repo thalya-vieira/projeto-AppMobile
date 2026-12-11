@@ -1,6 +1,6 @@
 import { createContext, useContext, useState } from "react";
 
-import { colors } from "../../colors";
+import { colors } from "../styles/colors";
 
 const AppContext = createContext(null);
 
